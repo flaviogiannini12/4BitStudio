@@ -8851,11 +8851,11 @@ body.editorial-touch-dragging .editorial-drag-handle{
 
 
 /* =========================================================
-   PIANO EDITORIALE — link Drive ispirazionale e definitivo
+   PIANO EDITORIALE — link al contenuto definitivo
    ========================================================= */
 .editorial-drive-links{
   display:grid;
-  grid-template-columns:1fr 1fr;
+  grid-template-columns:minmax(0,1fr);
   gap:10px;
 }
 
