@@ -218,7 +218,6 @@ export function EditorialItemModal({
   const canUseWhatsapp=draft.accounts.length===1 && draft.accounts[0]==='casaro'
   const mediaLocked: EditorialMediaKind | null = hasYoutube ? 'video' : hasWhatsapp ? 'photo' : null
   const currentStatus=item?.status ?? 'to_produce'
-  const inspirationHref=externalHref(draft.inspirationUrl)
   const definitiveHref=externalHref(draft.definitiveUrl)
 
   function toggleAccount(account:EditorialAccount) {
@@ -495,24 +494,6 @@ export function EditorialItemModal({
         </label>
 
         <section className="editorial-drive-links">
-          <div className="editorial-drive-link-card inspiration">
-            <div className="editorial-inspiration-head">
-              <div><strong>Contenuto ispirazionale</strong></div>
-            </div>
-            <div className="editorial-inspiration-link-row">
-              <span className="editorial-inspiration-link-icon"><Link2 size={16}/></span>
-              <input
-                className="field"
-                type="text"
-                inputMode="url"
-                placeholder="Incolla link"
-                value={draft.inspirationUrl}
-                onChange={e=>setDraft({...draft,inspirationUrl:e.target.value})}
-              />
-              {inspirationHref && <a className="editorial-inspiration-open" href={inspirationHref} target="_blank" rel="noreferrer"><ExternalLink size={14}/> Apri</a>}
-            </div>
-          </div>
-
           <div className="editorial-drive-link-card definitive">
             <div className="editorial-inspiration-head">
               <div><strong>Contenuto definitivo</strong></div>
