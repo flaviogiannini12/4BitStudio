@@ -105,7 +105,9 @@ export async function loadEditorialData(): Promise<EditorialData> {
   if(assets.error) throw assets.error
   return {
     items:(items.data ?? []).map(fromItem),
-    steps:(steps.data ?? []).map(fromStep),
+    // Le fasi Copy storiche restano archiviate nel database, ma non fanno più
+    // parte della checklist o del conteggio dei responsabili ancora attivi.
+    steps:(steps.data ?? []).filter(row => !['Description / Copy social','WhatsApp · Copy'].includes(String(row.label))).map(fromStep),
     assets:(assets.data ?? []).map(fromAsset),
   }
 }
@@ -158,21 +160,15 @@ async function syncEditorialAutomation(itemId:string) {
     }
   }
 
-  const copySteps=steps.filter(step=>['Description / Copy social','WhatsApp · Copy'].includes(step.label))
   const editingSteps=steps.filter(step=>['Video editing social','Photo editing / Grafiche social','WhatsApp · Preparazione contenuto'].includes(step.label))
   const publicationSteps=steps.filter(step=>['Pubblicazione social','WhatsApp · Invio'].includes(step.label))
 
   const editingDone=editingSteps.length===0 || editingSteps.every(step=>step.done)
-  const copyDone=copySteps.length===0 || copySteps.every(step=>step.done)
   const publicationDone=publicationSteps.length>0 && publicationSteps.every(step=>step.done)
 
-  const nextStatus = publicationDone
-    ? 'published'
-    : !editingDone
-      ? 'to_produce'
-      : !copyDone
-        ? 'review'
-        : 'ready'
+  // Il Copy non è più uno stato intermedio: al termine dell'Editing
+  // il contenuto è pronto per la Pubblicazione.
+  const nextStatus = publicationDone ? 'published' : editingDone ? 'ready' : 'to_produce'
 
   if(itemRow.status !== nextStatus) {
     const {error}=await db.from('editorial_items').update({status:nextStatus}).eq('id',itemId)
