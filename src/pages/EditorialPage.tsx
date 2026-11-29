@@ -17,7 +17,7 @@ type Actions=ReturnType<typeof useEditorial>['actions']
 type View='calendar'|'archive'
 
 const PLATFORM_ORDER: EditorialPlatform[]=['facebook','instagram','facebook_only','tiktok','youtube','whatsapp']
-const STATUS_FILTERS: EditorialStatus[]=['to_produce','review','ready']
+const STATUS_FILTERS: EditorialStatus[]=['to_produce','ready']
 const EDITORIAL_EDITOR_SESSION_KEY='4bit-editorial-editor-session-v1'
 
 type EditorialEditorSession = {
