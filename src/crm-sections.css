@@ -332,3 +332,13 @@
     padding:15px;
   }
 }
+
+/* La griglia Clienti attivi mostra solo stato, cliente e numero task: nessun reminder sotto. */
+.clients-page-stack .client-status-card{
+  min-height:170px;
+}
+@media(max-width:760px){
+  .clients-page-stack .client-status-card{
+    min-height:165px;
+  }
+}
