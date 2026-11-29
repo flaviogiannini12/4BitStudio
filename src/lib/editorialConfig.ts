@@ -19,14 +19,14 @@ export const editorialStatusLabel: Record<EditorialStatus,string> = {
   idea: 'Da produrre',
   to_produce: 'Da produrre',
   in_progress: 'Da produrre',
-  review: 'Copy da fare',
+  review: 'Pronto da pubblicare', // solo compatibilità con i vecchi record
   ready: 'Pronto',
   scheduled: 'Pronto da pubblicare',
   published: 'Pubblicato',
   archived: 'Archiviato',
 }
 
-export const editorialStatusOrder: EditorialStatus[] = ['to_produce','review','ready','published','archived']
+export const editorialStatusOrder: EditorialStatus[] = ['to_produce','ready','published','archived']
 
 export type EditorialStepTemplate = {
   label:string
@@ -57,14 +57,12 @@ export function editorialWorkflow(
       pushUnique(steps,{ label:'Photo editing / Grafiche social', ownerName:'Edoardo', done:false })
     }
 
-    pushUnique(steps,{ label:'Description / Copy social', ownerName:'Edoardo', done:false })
     pushUnique(steps,{ label:'Pubblicazione social', ownerName:'Edoardo', done:false })
   }
 
   if (hasWhatsapp) {
     pushUnique(steps,{ label:'WhatsApp · Ideazione', ownerName:'Francesco', done:true, automatic:true })
     pushUnique(steps,{ label:'WhatsApp · Preparazione contenuto', ownerName:'Francesco', done:false })
-    pushUnique(steps,{ label:'WhatsApp · Copy', ownerName:'Francesco', done:false })
     pushUnique(steps,{ label:'WhatsApp · Invio', ownerName:'Francesco', done:false })
   }
 
