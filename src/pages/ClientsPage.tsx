@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, CheckCircle2, Clock3, GripVertical, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, GripVertical, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { countdownLabel, formatShortDate, money } from '../lib/date'
 import { clientStatusLabel, taskStatusLabel } from '../lib/labels'
 import { imageFileToDataUrl } from '../lib/image'
@@ -60,7 +60,6 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
       <div className="client-status-grid">
         {activeClients.map(c => {
           const tasks=datedOpenTasks.filter(t=>t.clientId===c.id)
-          const next=[...tasks].sort((a,b)=>(a.dueDate ?? '').localeCompare(b.dueDate ?? ''))[0]
           return <button
             type="button"
             key={c.id}
@@ -89,7 +88,6 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
             <div className="client-card-top"><span className={`status-dot status-${c.status}`}/><span>{clientStatusLabel[c.status]}</span><ArrowRight size={15}/></div>
             <div className="home-client-title"><ClientLogo logoUrl={c.logoUrl} name={c.name}/><h3>{c.name}</h3></div>
             <div className="client-task-count"><strong>{tasks.length}</strong><span>{tasks.length===1?'task aperta':'task aperte'}</span></div>
-            <div className="client-next">{next?<><Clock3 size={13}/><span>{next.title}</span><b>{formatShortDate(next.dueDate)}</b></>:<><CheckCircle2 size={13}/><span>Nessuna scadenza aperta</span></>}</div>
           </button>
         })}
         {!activeClients.length && <div className="empty-inline">Nessun cliente attivo.</div>}
