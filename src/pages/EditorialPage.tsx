@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
-import { Archive, CalendarDays, ChevronDown, GripVertical, Plus } from 'lucide-react'
+import { Archive, CalendarDays, ChevronDown, GripVertical, LayoutGrid, List, Plus } from 'lucide-react'
 import { EditorialItemModal } from '../components/EditorialItemModal'
+import { EditorialMonthlyBoard } from '../components/EditorialMonthlyBoard'
 import { EditorialAccountLogo, PlatformPreviewIcon } from '../components/EditorialBrandIcons'
 import {
   editorialAccountLabel,
@@ -14,7 +15,7 @@ import type { EditorialAccount, EditorialData, EditorialItem, EditorialPlatform,
 import type { Client, TeamMember } from '../types/studio'
 
 type Actions=ReturnType<typeof useEditorial>['actions']
-type View='calendar'|'archive'
+type View='calendar'|'monthly'|'archive'
 
 const PLATFORM_ORDER: EditorialPlatform[]=['facebook','instagram','facebook_only','tiktok','youtube','whatsapp']
 const STATUS_FILTERS: EditorialStatus[]=['to_produce','ready']
@@ -264,7 +265,12 @@ export function EditorialPage({
         <button className="primary-button todo-new-task icon-only-add" title="Nuovo contenuto" aria-label="Nuovo contenuto" onClick={()=>openCreate(today,account==='all'?undefined:account)}><Plus size={16}/></button>
       </div>
 
-      <div className="todo-toolbar editorial-task-toolbar">
+      <div className="editorial-view-mode-tabs" role="group" aria-label="Vista del piano editoriale">
+        <button type="button" className={view==='calendar'?'active':''} aria-pressed={view==='calendar'} onClick={()=>changeView('calendar')}><List size={15}/> Timeline</button>
+        <button type="button" className={view==='monthly'?'active':''} aria-pressed={view==='monthly'} onClick={()=>changeView('monthly')}><LayoutGrid size={15}/> Vista mensile</button>
+      </div>
+
+      {view!=='monthly' && <div className="todo-toolbar editorial-task-toolbar">
         <div className="task-filter-with-count editorial-account-filter-wrap">
           <div className="segmented task-filter editorial-account-switch">
             <button onClick={()=>changeAccount('all')} className={account==='all'?'active':''}>Tutti</button>
@@ -302,7 +308,7 @@ export function EditorialPage({
           <span>Cerca</span>
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titolo o descrizione"/>
         </label>}
-      </div>
+      </div>}
 
       {view==='calendar' ? <div className="todo-calendar-panel editorial-calendar-tasklike">
         {overdueItems.length>0 && <section className="editorial-overdue-panel">
@@ -421,7 +427,7 @@ export function EditorialPage({
             <span>Mostra {nextMonth}</span>
           </button>
         </div>
-      </div> : <section className="todo-completed-panel editorial-archive-tasklike">
+      </div> : view==='monthly' ? <EditorialMonthlyBoard data={data} clients={clients} actions={actions} onCreate={openCreate} onEdit={openEdit}/> : <section className="todo-completed-panel editorial-archive-tasklike">
         <div className="todo-completed-head">
           <h3>Archivio</h3>
           <span>{archiveItems.length}</span>
