@@ -10,6 +10,7 @@ import type {
   EditorialStep,
 } from '../types/editorial'
 import type { TeamMember } from '../types/studio'
+import type { CalendarExcelChange } from './editorialExcel'
 import {
   editorialWorkflow,
   isAutomaticEditorialStep,
@@ -369,6 +370,33 @@ export async function downloadEditorialAsset(asset:EditorialAsset) {
   if(error) throw error
   if(!data?.signedUrl) throw new Error('Impossibile scaricare il file')
   window.open(data.signedUrl,'_blank','noopener,noreferrer')
+}
+
+export async function importEditorialCalendarRows(
+  changes:CalendarExcelChange[],
+  members:TeamMember[],
+  onProgress?:(completed:number,total:number)=>void,
+):Promise<number> {
+  let completed=0
+  for(const entry of changes){
+    try {
+      if(entry.kind==='create'){
+        await createEditorialItem(entry.input,members)
+      } else {
+        if(!entry.id) throw new Error('ID CRM mancante.')
+        const updated=await updateEditorialItem(entry.id,entry.input)
+        if(entry.workflowChanged)await rebuildEditorialSteps(updated,members)
+      }
+      completed++
+      onProgress?.(completed,changes.length)
+    } catch (error) {
+      const reason=error instanceof Error?error.message:'Operazione non riuscita'
+      throw new Error('Importazione interrotta dopo '+completed+' di '+changes.length+' operazioni. '+
+        (entry.account==='casaro'?'CASARO':'SUSA')+', riga '+entry.row+': '+reason+
+        '. Le righe precedenti sono già state applicate. Riesporta il file prima di riprovare.')
+    }
+  }
+  return completed
 }
 
 export async function rebuildEditorialSteps(item:EditorialItem,members:TeamMember[]) {
