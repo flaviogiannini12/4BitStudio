@@ -118,13 +118,12 @@ function guideSheet(month:string, totalCasaro:number,totalSusa:number):string{
     '<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>'+
     '<sheetFormatPr defaultRowHeight="23"/><cols><col min="1" max="1" width="27" customWidth="1"/><col min="2" max="2" width="21" customWidth="1"/><col min="3" max="10" width="13" customWidth="1"/></cols>'+
     '<sheetData>'+r.join('')+'</sheetData>'+
-    '<mergeCells count="18">'+
-    ['A1:J1','A2:J2','A4:J4','A8:J8','A9:J9','A10:J10','A11:J11','A12:J12','A13:J13','A14:J14','A15:J15','A16:J16','A18:J18','A23:J23','A24:J24','A25:J25','A6:A6','A5:A5'].map(x=>'<mergeCell ref="'+x+'"/>').join('')+
+    '<mergeCells count="16">'+
+    ['A1:J1','A2:J2','A4:J4','A8:J8','A9:J9','A10:J10','A11:J11','A12:J12','A13:J13','A14:J14','A15:J15','A16:J16','A18:J18','A23:J23','A24:J24','A25:J25'].map(x=>'<mergeCell ref="'+x+'"/>').join('')+
     '</mergeCells></worksheet>'
 }
 function accountSheet(month:string,account:EditorialAccount,items:EditorialItem[]):string{
   const definition=ACCOUNT_SHEETS.find(s=>s.account===account)!
-  const values: string[]=[]
   const arranged=items.filter(item=>item.account===account && item.publishDate?.startsWith(month) && item.status!=='archived')
     .sort((a,b)=>(a.publishDate||'').localeCompare(b.publishDate||'') || (a.publishTime||'').localeCompare(b.publishTime||''))
   const r=[
@@ -145,7 +144,6 @@ function accountSheet(month:string,account:EditorialAccount,items:EditorialItem[
     }
     const empty=[ '',date,weekday(date),'','Instagram + Facebook','Foto','18:00','','','NUOVO · compila titolo']
     r.push(row(n,empty,[6,9,6,4,4,4,4,4,4,8],32));n++
-    values.push(date)
   }
   const last=n-1
   const cols=[24,17,15,37,29,13,11,60,45,27].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')
