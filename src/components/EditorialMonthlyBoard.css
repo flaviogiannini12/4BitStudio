@@ -123,3 +123,13 @@
   .editorial-excel-review-counters strong{font-size:19px}
   .editorial-excel-review-counters span{font-size:9px}
 }
+
+/* Selector switch: keep the existing Timeline as the default. */
+.editorial-view-mode-tabs{display:inline-flex;align-items:center;gap:3px;padding:4px;border:1px solid rgba(5,5,5,.06);border-radius:16px;background:rgba(255,255,255,.82);margin:0 0 15px auto;width:max-content;max-width:100%}
+.editorial-view-mode-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:0 14px;border-radius:12px;color:#7a7d80;font-size:12px;font-weight:770;white-space:nowrap;transition:background .15s,color .15s}
+.editorial-view-mode-tabs button.active{background:#0b0b0d;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.09)}
+.editorial-view-mode-tabs button:hover:not(.active){background:#f0f1f3;color:#171717}
+@media(max-width:760px){
+  .editorial-view-mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-bottom:13px}
+  .editorial-view-mode-tabs button{padding:0 8px;font-size:11px}
+}
