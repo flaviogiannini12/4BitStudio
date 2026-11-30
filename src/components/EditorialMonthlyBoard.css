@@ -1,0 +1,125 @@
+/* 4Bit Studio – Vista mensile a doppio calendario */
+.editorial-monthly-shell{display:grid;gap:17px;min-width:0;margin-top:3px}
+.editorial-monthly-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.editorial-monthly-heading{display:flex;align-items:center;gap:12px}
+.editorial-monthly-heading-icon{width:43px;height:43px;border-radius:15px;display:grid;place-items:center;background:rgba(5,5,5,.06);color:#171717}
+.editorial-monthly-heading h3{margin:0;font-size:21px;font-weight:780;letter-spacing:-.05em}
+.editorial-monthly-heading p{margin:5px 0 0;color:#979492;font-size:12px}
+.editorial-monthly-controls{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.editorial-month-pager{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid rgba(5,5,5,.065);border-radius:16px;background:rgba(255,255,255,.72)}
+.editorial-month-pager>button{display:grid;place-items:center;width:34px;height:35px;border-radius:11px;color:#666;flex-shrink:0}
+.editorial-month-pager>button:hover{background:#f1f0ef;color:#111}
+.editorial-month-pager>label{position:relative;display:grid;place-items:center;min-width:142px;height:35px;padding:0 12px;cursor:pointer}
+.editorial-month-pager>label span{font-size:12px;font-weight:760;text-align:center;pointer-events:none}
+.editorial-month-pager>label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.editorial-excel-buttons{display:flex;align-items:center;gap:7px}
+.editorial-excel-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:0 14px;border:1px solid rgba(5,5,5,.08);border-radius:14px;background:#fff;color:#161616;font-size:11px;font-weight:760;white-space:nowrap;transition:background .15s,transform .15s}
+.editorial-excel-button.export{background:#0b0b0d;color:#fff;border-color:#0b0b0d}
+.editorial-excel-button:hover:not(:disabled){transform:translateY(-1px)}
+.editorial-excel-button:disabled{opacity:.55;cursor:progress}
+.editorial-hidden-file{display:none!important}
+.editorial-monthly-intro{display:flex;align-items:center;gap:9px;padding:11px 15px;border:1px solid #e8ebee;border-radius:13px;background:rgba(255,255,255,.6);color:#797b80;font-size:11px;line-height:1.55}
+.editorial-monthly-intro svg{color:#60748d;flex:0 0 auto}
+.editorial-monthly-intro strong{font-weight:770;color:#30353a}
+.editorial-monthly-feedback{display:flex;align-items:center;gap:8px;padding:12px 15px;border-radius:13px;font-size:12px;line-height:1.45}
+.editorial-monthly-feedback.error{background:#fff1f1;color:#ac333a;border:1px solid #f5d6d6}
+.editorial-monthly-feedback.success{background:#effaf1;color:#297346;border:1px solid #d6efdf}
+.editorial-monthly-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:17px}
+.editorial-month-panel{min-width:0;overflow:hidden;padding:15px;border:1px solid rgba(255,255,255,.86);border-radius:26px;background:rgba(255,255,255,.74);box-shadow:0 12px 38px rgba(16,20,24,.035)}
+.editorial-month-brand-header{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 6px 15px}
+.editorial-month-brand-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.editorial-month-brand-identity .editorial-account-logo{width:37px;height:37px;flex:0 0 auto}
+.editorial-month-brand-identity h4{margin:0;color:#202329;font-size:16px;font-weight:760;letter-spacing:-.035em}
+.editorial-month-brand-identity small{display:block;color:#9da1a7;font-size:10px;margin-top:3px;text-transform:capitalize}
+.editorial-month-count{display:inline-flex;align-items:center;justify-content:center;min-height:27px;padding:5px 9px;border-radius:999px;background:#f5f6f7;color:#777e87;font-size:10px;font-weight:750;white-space:nowrap}
+.brand-casaro .editorial-month-count{background:#fff2e5;color:#ad6d36}
+.brand-autoscuola_susa .editorial-month-count{background:#e8f3ff;color:#4b79a7}
+.editorial-month-weekday-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:6px}
+.editorial-month-weekday-row>span{display:grid;place-items:center;padding:9px 0;color:#9da0a4;font-weight:760;font-size:10px;text-transform:uppercase;letter-spacing:.065em}
+.editorial-month-day-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:stretch}
+.editorial-month-day{display:flex;flex-direction:column;min-width:0;min-height:116px;padding:7px 5px 6px;border:1px solid #edf0f2;border-radius:12px;background:#fafbfc;transition:background .15s,border-color .15s}
+.editorial-month-day.outside{background:rgba(238,240,242,.23);border-color:transparent;pointer-events:none}
+.editorial-month-day.weekend{background:#f5f6f8}
+.editorial-month-day.has-items{background:#fff}
+.brand-casaro .editorial-month-day.has-items{background:#fffcf8;border-color:#f9e4d7}
+.brand-autoscuola_susa .editorial-month-day.has-items{background:#fbfdff;border-color:#dfebfb}
+.editorial-month-day.today{outline:2px solid #191a1c;outline-offset:-2px}
+.editorial-month-day-top{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-bottom:5px}
+.editorial-month-day-number{display:grid;place-items:center;min-width:24px;height:24px;color:#676a70;font-size:12px;font-weight:800;letter-spacing:-.02em}
+.editorial-month-day.today .editorial-month-day-number{border-radius:8px;background:#111;color:#fff}
+.editorial-month-day-top button{display:grid;place-items:center;flex:0 0 auto;width:22px;height:22px;border-radius:7px;color:#bec1c5;opacity:.5}
+.editorial-month-day-top button:hover,.editorial-month-day-top button:focus-visible{background:#eaeef0;color:#222;opacity:1}
+.editorial-month-day-events{display:grid;gap:4px;align-content:start}
+.editorial-month-event{display:grid;gap:5px;min-width:0;padding:7px 6px;border:1px solid #e6eaef;border-radius:8px;background:#fff;text-align:left;box-shadow:0 2px 6px rgba(15,23,42,.025)}
+.editorial-month-event:hover{border-color:#b6bcc6;box-shadow:0 4px 10px rgba(15,23,42,.08)}
+.editorial-month-event.is-published{opacity:.64}
+.brand-casaro .editorial-month-event{border-left:3px solid #f08e48}
+.brand-autoscuola_susa .editorial-month-event{border-left:3px solid #70add5}
+.editorial-month-event-title{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;min-width:0;max-height:42px;font-size:10px;font-weight:770;line-height:1.3;letter-spacing:-.02em;overflow-wrap:anywhere}
+.editorial-month-event-platforms{display:flex;align-items:center;gap:2px;min-width:0;flex-wrap:wrap}
+.editorial-month-event-platforms .editorial-platform-logo{transform:scale(.65);transform-origin:left center;flex:0 0 auto;margin-right:-7px}
+.editorial-month-event-platforms small{font-size:8px;font-weight:730;color:#9ca0a3;margin-left:auto}
+.editorial-month-brand-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 6px 2px}
+.editorial-month-brand-footer>span{color:#9ba0a5;font-size:10px}
+.editorial-month-brand-footer button{display:inline-flex;align-items:center;gap:4px;padding:6px 8px;border-radius:9px;background:#f2f4f6;font-weight:760;font-size:10px}
+.editorial-month-brand-footer button:hover{background:#e6e9ed}
+/* File review overlay */
+.editorial-excel-overlay{position:fixed;inset:0;z-index:250;display:grid;place-items:center;padding:15px;background:rgba(12,13,16,.47);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.editorial-excel-dialog{width:min(700px,100%);max-height:min(89dvh,840px);overflow-y:auto;border-radius:27px;padding:24px;background:#f9f9f9;color:#171719;box-shadow:0 24px 80px rgba(0,0,0,.2)}
+.editorial-excel-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.editorial-excel-dialog-head h3{font-size:22px;font-weight:780;line-height:1.15;letter-spacing:-.04em;margin:8px 0 5px}
+.editorial-excel-dialog-head p{font-size:12px;color:#909498;margin:0}
+.editorial-excel-dialog-head>button{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:11px;background:#eee;color:#555}
+.editorial-excel-kicker{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.08em;font-weight:850;color:#758087}
+.editorial-excel-review-counters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:20px 0 13px}
+.editorial-excel-review-counters>div{display:grid;gap:3px;padding:14px;border:1px solid #e8eaed;border-radius:15px;background:#fff}
+.editorial-excel-review-counters strong{font-size:24px;font-weight:800;letter-spacing:-.05em}
+.editorial-excel-review-counters span{font-size:10px;color:#969ba0;font-weight:690}
+.editorial-excel-review-counters .has-errors{background:#fff2f3;border-color:#f6cbcf;color:#b8393d}
+.editorial-excel-review-errors{display:grid;gap:5px;max-height:220px;overflow:auto;padding:14px;border-radius:14px;background:#fff1f2;color:#a52c39;border:1px solid #f2c8ce;font-size:12px}
+.editorial-excel-review-errors strong{font-size:12px}
+.editorial-excel-review-errors p{margin:0;padding:5px 0;border-bottom:1px solid #fadfe3;line-height:1.4}
+.editorial-excel-review-warnings{padding:10px 12px;border:1px solid #f3e5b3;border-radius:13px;background:#fff9e9;font-size:11px;color:#966e22;margin-top:9px}
+.editorial-excel-review-warnings p{margin:4px 0}
+.editorial-excel-review-list{display:grid;gap:5px;max-height:260px;overflow:auto;margin-top:13px}
+.editorial-excel-review-list>div{display:flex;align-items:center;gap:11px;padding:11px 12px;background:#fff;border:1px solid #ebeef0;border-radius:12px}
+.editorial-excel-review-list>div>div{display:grid;gap:4px;min-width:0}
+.editorial-excel-review-list strong{font-size:12px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editorial-excel-review-list small{font-size:10px;color:#9ba0a4}
+.editorial-excel-review-action{display:inline-flex;flex:0 0 auto;padding:5px 8px;border-radius:7px;font-size:10px;font-weight:760;color:#486fa5;background:#ebf3ff}
+.editorial-excel-review-action.create{color:#21834d;background:#eaf8ed}
+.editorial-excel-review-more{padding:8px;color:#999da1;font-size:11px}
+.editorial-excel-no-changes{font-size:12px;color:#858b91;padding:10px}
+.editorial-excel-progress{margin-top:12px;font-size:11px;font-weight:730;color:#555}
+.editorial-excel-progress>div{margin-top:7px;height:7px;border-radius:7px;background:#e2e4e6;overflow:hidden}
+.editorial-excel-progress span{display:block;height:100%;background:#141414;transition:width .15s}
+.editorial-excel-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.editorial-excel-dialog-actions>button:first-child{padding:0 16px;min-height:42px;border-radius:14px;background:#eee;font-size:12px;font-weight:740}
+.editorial-excel-dialog-actions .primary-button{background:#0b0b0d;color:#fff;border-radius:14px}
+.editorial-excel-dialog-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:1170px){
+  .editorial-monthly-duo{grid-template-columns:1fr}
+  .editorial-month-day{min-height:130px}
+  .editorial-month-panel{padding:17px}
+}
+@media(max-width:760px){
+  .editorial-monthly-shell{gap:12px}
+  .editorial-monthly-toolbar{align-items:flex-start;gap:12px}
+  .editorial-monthly-controls{width:100%;justify-content:flex-start;gap:9px}
+  .editorial-month-pager{flex:1}
+  .editorial-month-pager>label{min-width:100px;flex:1}
+  .editorial-excel-buttons{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .editorial-excel-button{min-width:0}
+  .editorial-monthly-intro{font-size:10px}
+  .editorial-month-panel{padding:12px;overflow-x:auto;overscroll-behavior-x:contain}
+  .editorial-month-weekday-row,.editorial-month-day-grid{min-width:595px;gap:4px}
+  .editorial-month-day{min-height:126px}
+  .editorial-month-event-title{font-size:10px}
+  .editorial-month-brand-identity h4{font-size:15px}
+  .editorial-excel-dialog{padding:17px;border-radius:21px}
+  .editorial-excel-dialog-head h3{font-size:19px}
+  .editorial-excel-review-counters{gap:5px}
+  .editorial-excel-review-counters>div{padding:10px}
+  .editorial-excel-review-counters strong{font-size:19px}
+  .editorial-excel-review-counters span{font-size:9px}
+}
