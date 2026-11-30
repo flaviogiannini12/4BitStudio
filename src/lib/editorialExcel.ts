@@ -342,6 +342,15 @@ export async function inspectEditorialXlsx(file:File,selectedMonth:string,items:
   const version=value(guide.find(x=>x.row===6)??{row:6,values:{}},'B')
   if(version!=='4BIT-XLSX-V1')throw new Error('Formato del file non riconosciuto. Esporta un nuovo template dal CRM.')
   if(fileMonth!==selectedMonth)throw new Error('Questo file è di '+fileMonth+', ma il calendario aperto è '+selectedMonth+'. Seleziona il mese corretto.')
+  for(const name of ACCOUNT_SHEETS){
+    const header=book[name.name].find(r=>r.row===5)
+    if(!header||HEADERS.some((label,index)=>value(header,alphabeticColumn(index))!==label)){
+      throw new Error('Nel foglio '+name.name+' le intestazioni o l’ordine delle colonne sono cambiati. Mantieni le colonne del template originale.')
+    }
+    if(book[name.name].length>1200){
+      throw new Error('Il foglio '+name.name+' contiene troppe righe (massimo 1.200). Suddividi il calendario in file mensili.')
+    }
+  }
   const changes:CalendarExcelChange[]=[]
   const errors:string[]=[]
   const warnings:string[]=[]
