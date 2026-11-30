@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import {
   createEditorialItem,
+  importEditorialCalendarRows,
   deleteEditorialAsset,
   deleteEditorialItem,
   downloadEditorialAsset,
@@ -14,6 +15,7 @@ import {
   uploadEditorialAsset,
 } from '../lib/editorialRepository'
 import type { EditorialAsset, EditorialData, EditorialItem, EditorialItemInput } from '../types/editorial'
+import type { CalendarExcelChange } from '../lib/editorialExcel'
 import type { TeamMember } from '../types/studio'
 
 const emptyData: EditorialData = { items:[], steps:[], assets:[] }
@@ -104,6 +106,12 @@ export function useEditorial(user: User | null, members: TeamMember[]) {
         if(workflowChanged) await rebuildEditorialSteps(item,members)
         await reload(true)
         return item
+      })
+    },
+    async importCalendarRows(changes:CalendarExcelChange[],onProgress?:(completed:number,total:number)=>void){
+      return protect(async()=>{
+        try { return await importEditorialCalendarRows(changes,members,onProgress) }
+        finally { await reload(true) }
       })
     },
     async deleteItem(id:string) {
