@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, Plus, X } from 'lucide-react'
-import { EditorialAccountLogo, PlatformPreviewIcon } from './EditorialBrandIcons'
+import { EditorialAccountLogo } from './EditorialBrandIcons'
 import { editorialPlatformLabel } from '../lib/editorialConfig'
 import { exportEditorialXlsx, inspectEditorialXlsx, monthKey, type CalendarExcelPreview } from '../lib/editorialExcel'
 import type { useEditorial } from '../hooks/useEditorial'
@@ -43,11 +43,6 @@ function monthDisplay(month:string):string{
   const text=new Date(year,m-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'})
   return text.charAt(0).toUpperCase()+text.slice(1)
 }
-function previewLabel(item:EditorialItem):string {
-  const values=item.platforms.map(p=>editorialPlatformLabel[p])
-  return values.join(' · ')
-}
-
 export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Props){
   const [month,setMonth]=useState(monthKey())
   const [importPreview,setImportPreview]=useState<CalendarExcelPreview|null>(null)
@@ -157,12 +152,8 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
                 <button type="button" aria-label={'Nuovo contenuto '+label+' il '+date} title="Aggiungi contenuto" onClick={()=>onCreate(date,account)}><Plus size={13}/></button>
               </div>
               <div className="editorial-month-day-events">
-                {items.map(item=><button type="button" className={'editorial-month-event '+(item.status==='published'?'is-published':'')} key={item.id} title={item.title+' · '+previewLabel(item)} onClick={()=>onEdit(item)}>
+                {items.map(item=><button type="button" className={'editorial-month-event '+(item.status==='published'?'is-published':'')} key={item.id} title={item.title} onClick={()=>onEdit(item)}>
                   <span className="editorial-month-event-title">{item.title}</span>
-                  <span className="editorial-month-event-platforms">
-                    {item.platforms.map(platform=><PlatformPreviewIcon platform={platform} key={platform}/>)}
-                    {item.publishTime&&<small>{item.publishTime.slice(0,5)}</small>}
-                  </span>
                 </button>)}
               </div>
             </div>
