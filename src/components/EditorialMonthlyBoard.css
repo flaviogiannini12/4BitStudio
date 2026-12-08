@@ -133,3 +133,224 @@
   .editorial-view-mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-bottom:13px}
   .editorial-view-mode-tabs button{padding:0 8px;font-size:11px}
 }
+
+/*
+ * Mobile: both monthly calendars must expose all seven columns without horizontal
+ * panning. Keep the desktop heading/help copy, but remove both from phone layouts.
+ */
+@media(max-width:760px){
+  .editorial-monthly-shell .editorial-monthly-heading,
+  .editorial-monthly-shell .editorial-monthly-intro{
+    display:none!important;
+  }
+  .editorial-monthly-shell{
+    min-width:0;
+    width:100%;
+    max-width:100%;
+    gap:11px;
+  }
+  .editorial-monthly-toolbar{
+    display:block;
+    width:100%;
+    min-width:0;
+    margin:0;
+  }
+  .editorial-monthly-controls{
+    width:100%;
+    min-width:0;
+    gap:8px;
+  }
+  .editorial-month-pager{
+    min-width:0;
+    width:100%;
+    flex:none;
+  }
+  .editorial-excel-buttons{
+    width:100%;
+    gap:7px;
+  }
+  .editorial-monthly-duo{
+    width:100%;
+    min-width:0;
+    grid-template-columns:minmax(0,1fr);
+    gap:13px;
+  }
+  .editorial-month-panel{
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    padding:9px!important;
+    overflow:hidden!important;
+    border-radius:21px;
+  }
+  .editorial-month-brand-header{
+    min-width:0;
+    padding:5px 3px 12px;
+  }
+  .editorial-month-brand-identity{
+    min-width:0;
+  }
+  .editorial-month-count{
+    padding:4px 7px;
+    font-size:9px;
+  }
+  .editorial-month-weekday-row,
+  .editorial-month-day-grid{
+    box-sizing:border-box;
+    display:grid;
+    width:100%!important;
+    max-width:100%;
+    min-width:0!important;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:3px;
+  }
+  .editorial-month-weekday-row{
+    margin-bottom:4px;
+  }
+  .editorial-month-weekday-row>span{
+    padding:5px 0;
+    font-size:9px;
+    letter-spacing:0;
+    min-width:0;
+  }
+  .editorial-month-day{
+    box-sizing:border-box;
+    min-width:0!important;
+    max-width:100%;
+    min-height:108px;
+    padding:3px 2px 5px;
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .editorial-month-day-top{
+    display:flex;
+    min-width:0;
+    gap:0;
+    margin-bottom:4px;
+  }
+  .editorial-month-day-number{
+    min-width:16px;
+    width:16px;
+    height:19px;
+    font-size:10px;
+  }
+  .editorial-month-day-top button{
+    width:15px;
+    height:18px;
+    padding:0;
+    border-radius:4px;
+    opacity:.8;
+  }
+  .editorial-month-day-top button svg{
+    width:11px;
+    height:11px;
+  }
+  .editorial-month-day-events{
+    width:100%;
+    min-width:0;
+    gap:3px;
+  }
+  .editorial-month-event{
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    gap:3px;
+    padding:4px 2px 5px;
+    border-radius:6px;
+    box-shadow:none;
+    overflow:hidden;
+  }
+  .brand-casaro .editorial-month-event,
+  .brand-autoscuola_susa .editorial-month-event{
+    border-left-width:2px;
+  }
+  .editorial-month-event-title{
+    display:-webkit-box;
+    min-width:0;
+    max-width:100%;
+    max-height:none;
+    overflow:hidden;
+    -webkit-line-clamp:5;
+    -webkit-box-orient:vertical;
+    overflow-wrap:anywhere;
+    word-break:normal;
+    font-size:9px;
+    line-height:1.16;
+    letter-spacing:-.02em;
+  }
+  .editorial-month-event-platforms{
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    flex-wrap:wrap;
+    min-width:0;
+    max-width:100%;
+    gap:1px;
+    overflow:hidden;
+  }
+  .editorial-month-event-platforms .editorial-platform-logo{
+    box-sizing:border-box;
+    min-width:14px;
+    height:14px;
+    padding:2px;
+    border-radius:4px;
+    flex:0 0 auto;
+    margin:0;
+    transform:none;
+  }
+  .editorial-month-event-platforms .editorial-platform-logo.platform-meta{
+    min-width:24px;
+  }
+  .editorial-month-event-platforms .editorial-platform-logo>span,
+  .editorial-month-event-platforms .editorial-platform-logo svg{
+    width:9px!important;
+    height:9px!important;
+  }
+  .editorial-month-event-platforms small{
+    width:100%;
+    min-width:0;
+    margin:0;
+    font-size:8px;
+    line-height:1;
+  }
+  .editorial-month-brand-footer{
+    padding:12px 3px 3px;
+  }
+}
+@media(max-width:390px){
+  .editorial-month-panel{
+    padding:7px!important;
+  }
+  .editorial-month-weekday-row,
+  .editorial-month-day-grid{
+    gap:2px;
+  }
+  .editorial-month-day{
+    min-height:100px;
+    padding:3px 1px 4px;
+    border-radius:6px;
+  }
+  .editorial-month-day-number{
+    width:14px;
+    min-width:14px;
+    height:17px;
+    font-size:9px;
+  }
+  .editorial-month-day-top button{
+    width:13px;
+    height:16px;
+  }
+  .editorial-month-day-top button svg{
+    width:10px;
+    height:10px;
+  }
+  .editorial-month-event{
+    padding:3px 1px 4px;
+  }
+  .editorial-month-event-title{
+    font-size:8px;
+    line-height:1.18;
+  }
+}
