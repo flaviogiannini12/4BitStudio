@@ -354,3 +354,148 @@
     line-height:1.18;
   }
 }
+
+/*
+ * Mobile calendar refinement: one clearly readable 7-day grid per client,
+ * with breathing room between the cells and no nested outlined mini-cards.
+ * All seven columns remain visible at every phone width.
+ */
+@media(max-width:760px){
+  .editorial-monthly-duo{
+    gap:19px;
+  }
+  .editorial-month-panel{
+    padding:11px!important;
+    border-radius:25px;
+    border-color:rgba(255,255,255,.92);
+    background:rgba(255,255,255,.89);
+    box-shadow:0 10px 24px rgba(24,30,40,.035);
+  }
+  .editorial-month-brand-header{
+    gap:12px;
+    padding:7px 5px 16px;
+  }
+  .editorial-month-weekday-row{
+    margin:3px 0 8px;
+  }
+  .editorial-month-weekday-row,
+  .editorial-month-day-grid{
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    column-gap:4px;
+  }
+  .editorial-month-day-grid{
+    row-gap:7px;
+  }
+  .editorial-month-weekday-row>span{
+    padding:4px 0;
+    font-size:9px;
+    font-weight:710;
+    color:#969ca3;
+  }
+  .editorial-month-day{
+    min-height:107px;
+    padding:5px 2px 6px;
+    border:1px solid #edf0f3;
+    border-radius:10px;
+    background:#fff;
+    box-shadow:0 1px 3px rgba(36,43,50,.025);
+  }
+  .editorial-month-day.weekend{
+    background:#f7f8fa;
+  }
+  .editorial-month-day.outside{
+    background:#f8f9fa;
+    border-color:transparent;
+    box-shadow:none;
+  }
+  .brand-casaro .editorial-month-day.has-items,
+  .brand-autoscuola_susa .editorial-month-day.has-items{
+    background:#fff;
+    border-color:#e7edf1;
+  }
+  .editorial-month-day.today{
+    outline:2px solid #25292e;
+    outline-offset:-2px;
+  }
+  .editorial-month-day-top{
+    margin-bottom:9px;
+    padding:0 1px;
+  }
+  .editorial-month-day-number{
+    font-size:10px;
+    font-weight:770;
+    color:#555e68;
+  }
+  .editorial-month-day-top button{
+    opacity:.52;
+  }
+  .editorial-month-day-events{
+    gap:5px;
+  }
+  .editorial-month-event{
+    display:block;
+    padding:5px 2px 6px 4px;
+    border:0;
+    border-left:2px solid transparent;
+    border-radius:3px;
+    background:transparent;
+    box-shadow:none;
+    text-align:left;
+  }
+  .editorial-month-event:hover{
+    border-color:inherit;
+    box-shadow:none;
+    background:rgba(0,0,0,.025);
+  }
+  .brand-casaro .editorial-month-event{
+    border-left-color:#ed985f;
+    background:#fff9f4;
+  }
+  .brand-autoscuola_susa .editorial-month-event{
+    border-left-color:#6faed9;
+    background:#f2f8fd;
+  }
+  .editorial-month-event-title{
+    display:-webkit-box;
+    overflow:hidden;
+    -webkit-line-clamp:5;
+    -webkit-box-orient:vertical;
+    width:100%;
+    max-height:none;
+    font-size:9px;
+    font-weight:710;
+    letter-spacing:-.018em;
+    line-height:1.29;
+    overflow-wrap:anywhere;
+  }
+  .editorial-month-brand-footer{
+    padding:18px 5px 5px;
+  }
+}
+@media(max-width:390px){
+  .editorial-month-panel{
+    padding:8px!important;
+  }
+  .editorial-month-weekday-row,
+  .editorial-month-day-grid{
+    column-gap:3px;
+  }
+  .editorial-month-day-grid{
+    row-gap:6px;
+  }
+  .editorial-month-day{
+    min-height:103px;
+    padding:4px 1px 5px;
+    border-radius:8px;
+  }
+  .editorial-month-day-top{
+    margin-bottom:7px;
+  }
+  .editorial-month-event{
+    padding:4px 1px 5px 3px;
+  }
+  .editorial-month-event-title{
+    font-size:8.5px;
+    line-height:1.28;
+  }
+}
