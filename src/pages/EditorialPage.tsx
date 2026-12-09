@@ -107,6 +107,7 @@ export function EditorialPage({
   onCelebrate:()=>void
 }) {
   const [view,setView]=useState<View>('calendar')
+  const [overdueMobileOpen,setOverdueMobileOpen]=useState(false)
   const [account,setAccount]=useState<'all'|EditorialAccount>('all')
   const [platform,setPlatform]=useState<'all'|EditorialPlatform>('all')
   const [status,setStatus]=useState<'all'|EditorialStatus>('all')
@@ -261,7 +262,7 @@ export function EditorialPage({
   return <>
     <section className="todo-planner-page editorial-task-page">
       <div className="todo-planner-head editorial-planner-head">
-        <div><h2>Prossimi contenuti online</h2></div>
+        <div><h2>Calendario editoriale</h2></div>
         <button className="primary-button todo-new-task icon-only-add" title="Nuovo contenuto" aria-label="Nuovo contenuto" onClick={()=>openCreate(today,account==='all'?undefined:account)}><Plus size={16}/></button>
       </div>
 
@@ -311,7 +312,12 @@ export function EditorialPage({
       </div>}
 
       {view==='calendar' ? <div className="todo-calendar-panel editorial-calendar-tasklike">
-        {overdueItems.length>0 && <section className="editorial-overdue-panel">
+        {overdueItems.length>0 && <section className={`editorial-overdue-panel ${overdueMobileOpen?'is-open':''}`}>
+          <button type="button" className="editorial-overdue-mobile-toggle" aria-expanded={overdueMobileOpen} onClick={()=>setOverdueMobileOpen(open=>!open)}>
+            <span className="editorial-overdue-mobile-title"><span className="editorial-overdue-dot"/>Scaduti</span>
+            <span className="editorial-overdue-mobile-count">{overdueItems.length}</span>
+            <ChevronDown size={17} className="editorial-overdue-mobile-chevron"/>
+          </button>
           <div className="editorial-overdue-head">
             <div>
               <span className="editorial-overdue-dot"/>
