@@ -3,6 +3,7 @@ import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, GripVertica
 import { countdownLabel, formatShortDate, money } from '../lib/date'
 import { clientStatusLabel, taskStatusLabel } from '../lib/labels'
 import { imageFileToDataUrl } from '../lib/image'
+import { isMobileClientReadOnly } from '../lib/mobileReadOnly'
 import { ClientLogo } from '../components/ClientLogo'
 import { ClientAccessSection } from '../components/ClientAccessSection'
 import { RecordEditorModal } from '../components/RecordEditorModal'
@@ -34,7 +35,7 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
     .sort((a,b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
 
   async function reorderClient(draggedId: string, targetId: string, position: 'before' | 'after') {
-    if (draggedId === targetId) return
+    if (isMobileClientReadOnly() || draggedId === targetId) return
     const ordered = list.filter(client => client.id !== draggedId)
     const targetIndex = ordered.findIndex(client => client.id === targetId)
     if (targetIndex < 0) return
@@ -45,6 +46,7 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
   }
 
   async function moveClient(clientId: string, direction: -1 | 1) {
+    if (isMobileClientReadOnly()) return
     const index = list.findIndex(client => client.id === clientId)
     const nextIndex = index + direction
     if (index < 0 || nextIndex < 0 || nextIndex >= list.length) return
@@ -64,8 +66,9 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
             type="button"
             key={c.id}
             className="client-status-card draggable-client-card"
-            draggable
+            draggable={!isMobileClientReadOnly()}
             onDragStart={event => {
+              if(isMobileClientReadOnly()) return
               event.dataTransfer.setData('text/4bit-client',c.id)
               event.dataTransfer.effectAllowed='move'
             }}
@@ -73,6 +76,7 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
               if(event.dataTransfer.types.includes('text/4bit-client')) event.preventDefault()
             }}
             onDrop={event => {
+              if(isMobileClientReadOnly()) return
               event.preventDefault()
               const draggedId=event.dataTransfer.getData('text/4bit-client')
               if(!draggedId || draggedId===c.id) return
@@ -113,8 +117,9 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
         return <div
           className="client-list-row client-list-row-sortable"
           key={c.id}
-          draggable
+          draggable={!isMobileClientReadOnly()}
           onDragStart={event => {
+            if(isMobileClientReadOnly()) return
             event.dataTransfer.setData('text/4bit-client-list', c.id)
             event.dataTransfer.effectAllowed = 'move'
           }}
@@ -122,6 +127,7 @@ export function ClientsPage({ data, actions, selectedId, onSelect, onNew: _onNew
             if (event.dataTransfer.types.includes('text/4bit-client-list')) event.preventDefault()
           }}
           onDrop={event => {
+            if(isMobileClientReadOnly()) return
             event.preventDefault()
             const draggedId = event.dataTransfer.getData('text/4bit-client-list')
             if (!draggedId) return
@@ -174,11 +180,12 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
   const teamFees = compensations.reduce((sum,x) => sum + x.amount, 0)
 
   async function setStatus(status: ClientStatus) {
+    if(isMobileClientReadOnly()) return
     await actions.updateClient(client.id, { status })
   }
 
   async function changeLogo(file?: File) {
-    if (!file) return
+    if (!file || isMobileClientReadOnly()) return
     setChangingLogo(true)
     try {
       const logoUrl = await imageFileToDataUrl(file)
@@ -189,11 +196,12 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
   }
 
   async function removeLogo() {
-    if (!client.logoUrl) return
+    if (!client.logoUrl || isMobileClientReadOnly()) return
     await actions.updateClient(client.id, { logoUrl: '' })
   }
 
   async function destroyClient() {
+    if(isMobileClientReadOnly()) return
     const ok = window.confirm(`Eliminare definitivamente "${client.name}"? Verranno eliminati anche task, pagamenti e ricorrenze collegati. Questa azione non può essere annullata.`)
     if (!ok) return
     await actions.deleteClient(client.id)
@@ -221,7 +229,7 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
       </div>
 
       <div className="client-detail-actions">
-        <button className="primary-button" onClick={() => setEditor({kind:'client',record:client})}><Pencil size={14}/> Modifica dati</button>
+        <button className="primary-button" onClick={() => !isMobileClientReadOnly() && setEditor({kind:'client',record:client})}><Pencil size={14}/> Modifica dati</button>
         {client.status !== 'archived'
           ? <button className="secondary-button" onClick={() => void setStatus('archived')}><Archive size={14}/> Archivia</button>
           : <button className="secondary-button" onClick={() => void setStatus('active')}><RotateCcw size={14}/> Riattiva</button>}
@@ -268,7 +276,7 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
     </section>}
 
     <section className="section-block compact-block client-tasks-block">
-      <div className="section-heading"><div><p className="eyebrow">Adesso</p><h2>Task aperte</h2></div><button className="secondary-button" onClick={() => setTaskEditorOpen(true)}><Plus size={14}/> Nuova task</button></div>
+      <div className="section-heading"><div><p className="eyebrow">Adesso</p><h2>Task aperte</h2></div><button className="secondary-button" onClick={() => { if(!isMobileClientReadOnly()) setTaskEditorOpen(true) }}><Plus size={14}/> Nuova task</button></div>
       <div className="simple-list">
         {tasks.map(t => <div className="simple-task" key={t.id}>
           <span className={`task-state-mini ${t.status}`}/>
