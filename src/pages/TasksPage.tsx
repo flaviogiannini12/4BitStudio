@@ -428,6 +428,7 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
 
       {statusFilter === 'open' ? <div className="todo-planner-grid">
         <main className="todo-calendar-main">
+          <div className={`todo-mobile-quick-panels ${overdueOpen || backlogOpen ? 'has-open-panel' : ''}`}>
           {statusFilter === 'open' && overdue.length > 0 && <section className={`todo-overdue-panel todo-overdue-collapsible ${overdueOpen?'is-open':''}`}>
             <button
               type="button"
@@ -479,6 +480,7 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
               <button className="todo-backlog-add todo-backlog-mobile-add icon-only-add" title="Nuova attività senza data" aria-label="Nuova attività senza data" onClick={() => openCreate(null)}><Plus size={15}/></button>
             </>}
           </section>}
+          </div>
 
           <div className="todo-calendar-panel">
             {visibleDays.map(date => {
