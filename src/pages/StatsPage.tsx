@@ -255,6 +255,13 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
           </g>)}
         </svg>
       </div>
+      <div className="stats-mobile-mini-chart" role="img" aria-label="Incassi lordi registrati negli ultimi tre mesi">
+        {lastThreeMonths.map(row=><div className="stats-mobile-mini-month" key={row.key}>
+          <div className="stats-mobile-mini-value">{money(row.paid)}</div>
+          <div className="stats-mobile-mini-track"><span style={{height:`${row.paid?Math.max(7,row.paid/maxThreeMonthValue*100):3}%`}}/></div>
+          <strong>{row.label}</strong>
+        </div>)}
+      </div>
     </section>
 
     <section className="stats-insight-strip stats-money-insights">
