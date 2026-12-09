@@ -265,7 +265,7 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
         <div><small>Compensi team</small><strong>{money(teamFees)}</strong></div>
       </div>
       {movements.length > 0 && <div className="client-movement-list">
-        {movements.map(m => <button type="button" className="client-movement-edit" key={m.id} onClick={() => setEditor({kind:'ledger',record:m})}>
+        {movements.map(m => <button type="button" className="client-movement-edit" key={m.id} onClick={() => !isMobileClientReadOnly() && setEditor({kind:'ledger',record:m})}>
           <span className={`ledger-sign ${m.direction}`}>{m.direction === 'income' ? '+' : '−'}</span>
           <div><strong>{m.description || m.category}</strong><small>{m.category}{m.notes ? ' · ' + m.notes : ''}</small></div>
           <span>{m.entryDate ? formatShortDate(m.entryDate) : 'Data da confermare'}</span>
@@ -288,9 +288,9 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
     </section>
 
     <section className="section-block compact-block">
-      <div className="section-heading"><div><p className="eyebrow">Storico e prossime scadenze</p><h2>Pagamenti</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'payment',record:null})}><Plus size={14}/> Aggiungi</button></div>
+      <div className="section-heading"><div><p className="eyebrow">Storico e prossime scadenze</p><h2>Pagamenti</h2></div><button className="secondary-button" onClick={() => !isMobileClientReadOnly() && setEditor({kind:'payment',record:null})}><Plus size={14}/> Aggiungi</button></div>
       <div className="client-payments">
-        {payments.slice(0,8).map(p => <button type="button" className="client-payment-edit" key={p.id} onClick={() => setEditor({kind:'payment',record:p})}>
+        {payments.slice(0,8).map(p => <button type="button" className="client-payment-edit" key={p.id} onClick={() => !isMobileClientReadOnly() && setEditor({kind:'payment',record:p})}>
           <span className={`payment-dot ${p.status}`}/>
           <div><strong>{p.label}</strong><small>{formatShortDate(p.dueDate)}{p.recurrenceId ? ' · ricorrente' : ''}</small></div>
           <b>{money(p.amount)}</b>
@@ -302,16 +302,16 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
 
     {(deadlines.length > 0 || maintenance.length > 0) && <div className="client-detail-grid lower">
       <section className="section-block compact-block">
-        <div className="section-heading"><div><p className="eyebrow">Hosting e servizi</p><h2>Scadenze</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'deadline',record:null})}><Plus size={14}/> Aggiungi</button></div>
+        <div className="section-heading"><div><p className="eyebrow">Hosting e servizi</p><h2>Scadenze</h2></div><button className="secondary-button" onClick={() => !isMobileClientReadOnly() && setEditor({kind:'deadline',record:null})}><Plus size={14}/> Aggiungi</button></div>
         <div className="simple-list">
-          {deadlines.map(d => <button type="button" className="simple-task editable-simple-row" key={d.id} onClick={() => setEditor({kind:'deadline',record:d})}><span className={`status-dot ${d.status === 'SCADUTO' ? 'status-paused' : 'status-active'}`}/><div><strong>{d.service}</strong><small>{d.provider}{d.notes ? ' · ' + d.notes : ''}</small></div><span>{formatShortDate(d.dueDate)}</span></button>)}
+          {deadlines.map(d => <button type="button" className="simple-task editable-simple-row" key={d.id} onClick={() => !isMobileClientReadOnly() && setEditor({kind:'deadline',record:d})}><span className={`status-dot ${d.status === 'SCADUTO' ? 'status-paused' : 'status-active'}`}/><div><strong>{d.service}</strong><small>{d.provider}{d.notes ? ' · ' + d.notes : ''}</small></div><span>{formatShortDate(d.dueDate)}</span></button>)}
           {!deadlines.length && <div className="empty-inline">Nessuna scadenza.</div>}
         </div>
       </section>
       <section className="section-block compact-block">
-        <div className="section-heading"><div><p className="eyebrow">Storico</p><h2>Manutenzioni</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'maintenance',record:null})}><Plus size={14}/> Aggiungi</button></div>
+        <div className="section-heading"><div><p className="eyebrow">Storico</p><h2>Manutenzioni</h2></div><button className="secondary-button" onClick={() => !isMobileClientReadOnly() && setEditor({kind:'maintenance',record:null})}><Plus size={14}/> Aggiungi</button></div>
         <div className="simple-list">
-          {maintenance.map(m => <button type="button" className="simple-task editable-simple-row" key={m.id} onClick={() => setEditor({kind:'maintenance',record:m})}><span className={`status-dot ${m.status === 'Pagato' ? 'status-active' : 'status-in_progress'}`}/><div><strong>{m.service}</strong><small>{m.periodicity} · {m.status}{m.notes ? ' · ' + m.notes : ''}</small></div><span>{money(m.amount)}</span></button>)}
+          {maintenance.map(m => <button type="button" className="simple-task editable-simple-row" key={m.id} onClick={() => !isMobileClientReadOnly() && setEditor({kind:'maintenance',record:m})}><span className={`status-dot ${m.status === 'Pagato' ? 'status-active' : 'status-in_progress'}`}/><div><strong>{m.service}</strong><small>{m.periodicity} · {m.status}{m.notes ? ' · ' + m.notes : ''}</small></div><span>{money(m.amount)}</span></button>)}
           {!maintenance.length && <div className="empty-inline">Nessuna manutenzione.</div>}
         </div>
       </section>
