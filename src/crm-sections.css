@@ -1032,3 +1032,232 @@
     gap:5px;
   }
 }
+
+/* Team: the mobile page is a compact, read-only overview.
+ * On desktop the complete administrative workspace remains unchanged. */
+.team-task-heading-mobile{display:none}
+@media(max-width:760px){
+  main.page-team > .page-header.page-header-clean{
+    display:none!important;
+  }
+  main.page-team > .team-page-stack{
+    display:flex!important;
+    flex-direction:column;
+    align-items:stretch;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    gap:13px;
+    padding-top:max(18px,env(safe-area-inset-top));
+  }
+
+  /* 1. Password vault first. Viewing and copying work; editing is desktop-only. */
+  main.page-team .team-page-stack > .studio-access-block{
+    order:0;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    margin:0!important;
+    padding:15px 13px;
+    border-radius:22px;
+  }
+  main.page-team .studio-access-block .section-heading{
+    margin-bottom:13px;
+  }
+  main.page-team .studio-access-block .section-heading h2{
+    font-size:20px;
+    letter-spacing:-.045em;
+  }
+  main.page-team .studio-access-block .section-heading .secondary-button,
+  main.page-team .studio-access-block .access-row-actions,
+  main.page-team .studio-access-block .access-form{
+    display:none!important;
+  }
+  main.page-team .studio-access-block .access-row{
+    display:grid!important;
+    grid-template-columns:30px minmax(0,1fr)!important;
+    align-items:start;
+    gap:6px 10px;
+    padding:11px 9px;
+    min-width:0;
+    border-radius:14px;
+  }
+  main.page-team .studio-access-block .access-icon{
+    width:30px;
+    height:30px;
+    grid-column:1;
+    grid-row:1;
+    border-radius:10px;
+  }
+  main.page-team .studio-access-block .access-main{
+    grid-column:2;
+    grid-row:1;
+    min-width:0;
+    padding-top:2px;
+  }
+  main.page-team .studio-access-block .access-main strong{
+    font-size:12px;
+  }
+  main.page-team .studio-access-block .access-value{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:3px 6px;
+    grid-column:2!important;
+    min-width:0;
+    padding:1px 0!important;
+  }
+  main.page-team .studio-access-block .access-value>span{
+    flex:0 0 100%;
+    font-size:9px;
+    letter-spacing:0;
+    text-transform:none;
+  }
+  main.page-team .studio-access-block .access-value>b{
+    display:block;
+    flex:1 1 0;
+    min-width:0;
+    font-size:11px;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+    white-space:normal;
+  }
+  main.page-team .studio-access-block .access-value button{
+    flex:0 0 auto;
+    margin:0;
+    width:26px;
+    height:26px;
+    border-radius:9px;
+  }
+
+  /* 2. Compensation totals + four member chips, without action or history. */
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block){
+    order:1;
+    min-width:0;
+    width:100%;
+    margin:0;
+    padding:16px 13px 15px;
+    border-radius:22px;
+  }
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) > .section-heading{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) > .section-heading h2{
+    margin:0;
+    font-size:20px;
+    line-height:1.15;
+    letter-spacing:-.045em;
+  }
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) > .section-heading .eyebrow,
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) > .section-heading button,
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) .compensation-history{
+    display:none!important;
+  }
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) .inline-actions{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    width:auto!important;
+    min-width:0;
+  }
+  main.page-team .team-page-stack > .compact-block:not(.studio-access-block) .stats-total{
+    flex:none;
+    font-size:19px;
+    white-space:nowrap;
+    letter-spacing:-.045em;
+  }
+  main.page-team .team-page-stack .compensation-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px;
+    width:100%;
+    min-width:0;
+  }
+  main.page-team .team-page-stack .compensation-card{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+    padding:11px 8px;
+    border-radius:16px;
+  }
+  main.page-team .team-page-stack .compensation-card .team-avatar{
+    flex:0 0 auto;
+    width:34px;
+    height:34px;
+  }
+  main.page-team .team-page-stack .compensation-card>div:last-child{
+    min-width:0;
+  }
+  main.page-team .team-page-stack .compensation-card strong{
+    font-size:12px;
+    line-height:1.25;
+  }
+  main.page-team .team-page-stack .compensation-card span{
+    font-size:10px;
+    line-height:1.3;
+    white-space:normal;
+  }
+  main.page-team .team-page-stack .compensation-card small{
+    font-size:9px;
+    line-height:1.3;
+    white-space:normal;
+  }
+
+  /* 3. Show only the four-number task recap; no team edit, graphs or other panels. */
+  main.page-team .team-page-stack > .stats-page{
+    order:2;
+    display:block!important;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding:0 0 110px;
+  }
+  main.page-team .team-page-stack > .stats-page > :not(.stats-dashboard-grid:first-child){
+    display:none!important;
+  }
+  main.page-team .team-page-stack > .stats-page > .stats-dashboard-grid:first-child{
+    display:block!important;
+    width:100%;
+    min-width:0;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-dashboard-grid > .team-summary-near-tasks{
+    display:none!important;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-task-compact{
+    width:100%;
+    min-width:0;
+    padding:16px 13px;
+    border-radius:22px;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-task-compact .section-heading{
+    margin-bottom:14px;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-task-compact .section-heading .eyebrow,
+  main.page-team .team-page-stack > .stats-page .stats-task-compact .stats-side-note,
+  main.page-team .team-task-heading-desktop{
+    display:none!important;
+  }
+  main.page-team .team-task-heading-mobile{
+    display:inline!important;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-task-compact .stats-summary-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-task-compact .stats-summary-grid>div{
+    min-width:0;
+    min-height:80px;
+    padding:13px 11px;
+    border-radius:14px;
+  }
+  main.page-team .team-page-stack > .stats-page .stats-task-compact .stats-summary-grid strong{
+    font-size:23px;
+    overflow-wrap:anywhere;
+  }
+}
