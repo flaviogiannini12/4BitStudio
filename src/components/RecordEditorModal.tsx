@@ -6,6 +6,7 @@ import type {
 } from '../types/studio'
 import type { useStudio } from '../hooks/useStudio'
 import { imageFileToDataUrl } from '../lib/image'
+import { isMobileClientReadOnly } from '../lib/mobileReadOnly'
 import { clientChipStyle } from '../lib/clientTone'
 import { memberToneClass } from '../lib/memberTone'
 
@@ -122,6 +123,10 @@ export function RecordEditorModal({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (record && isMobileClientReadOnly()) {
+      setError('Le modifiche ai dati esistenti sono disponibili da desktop.')
+      return
+    }
     const fd = new FormData(event.currentTarget)
     const s = (name:string) => String(fd.get(name) ?? '').trim()
     const n = (name:string) => Number(s(name) || 0)
@@ -241,7 +246,7 @@ export function RecordEditorModal({
   }
 
   async function remove() {
-    if (!record) return
+    if (!record || isMobileClientReadOnly()) return
     const message=kind === 'member'
       ? `Eliminare definitivamente ${(record as TeamMember).name} dal team? Questa operazione non è reversibile.`
       : 'Eliminare definitivamente questo dato?'
