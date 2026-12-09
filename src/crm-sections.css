@@ -1304,3 +1304,39 @@
     overflow-wrap:anywhere;
   }
 }
+
+/* Mobile schede clienti: consultazione dati e password, nessuna modifica dei record.
+   Desktop mantiene gli strumenti amministrativi. Nuovo cliente e nuova password restano disponibili. */
+@media(max-width:760px){
+  main.page-clients:has(> .client-detail-wrap) > .page-header.page-header-clean,
+  body:has(main.page-clients .client-detail-wrap) .desktop-floating-add{
+    display:none!important;
+  }
+  main.page-clients .client-detail-wrap{
+    padding-top:14px;
+  }
+  main.page-clients .client-detail-wrap .client-detail-actions,
+  main.page-clients .client-detail-wrap .client-logo-change,
+  main.page-clients .client-detail-wrap .client-logo-remove,
+  main.page-clients .client-detail-wrap .section-block:not(.client-access-block) > .section-heading > button,
+  main.page-clients .client-detail-wrap .client-access-block .access-row-actions{
+    display:none!important;
+  }
+  main.page-clients .client-detail-wrap .client-detail-title{
+    margin-bottom:13px;
+  }
+  main.page-clients .client-detail-wrap .client-movement-edit,
+  main.page-clients .client-detail-wrap .client-payment-edit,
+  main.page-clients .client-detail-wrap .editable-simple-row{
+    pointer-events:none!important;
+    cursor:default!important;
+  }
+  main.page-clients .client-detail-wrap .client-movement-edit:hover,
+  main.page-clients .client-detail-wrap .client-payment-edit:hover,
+  main.page-clients .client-detail-wrap .editable-simple-row:hover{
+    transform:none!important;
+  }
+  main.page-clients .client-detail-wrap .client-logo-wrap{
+    cursor:default;
+  }
+}
