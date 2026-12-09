@@ -23,6 +23,7 @@ import { StatsPage } from './StatsPage'
 
 type Actions = ReturnType<typeof useStudio>['actions']
 type Tab = 'income' | 'compensations' | 'recurrences' | 'movements' | 'debts' | 'statistics'
+type MobileTab = 'statistics' | 'upcoming'
 type EditorKind = 'payment' | 'recurrence' | 'ledger' | 'deadline' | 'compensation' | 'debt'
 
 function monthKey(date: Date) {
@@ -47,6 +48,7 @@ export function PaymentsPage({
   actions: Actions
 }) {
   const [tab,setTab] = useState<Tab>('income')
+  const [mobileTab,setMobileTab] = useState<MobileTab>('statistics')
   const [editor,setEditor] = useState<{kind:EditorKind;record:any} | null>(null)
   const [expandedCompensationMember,setExpandedCompensationMember] = useState<string | null>(null)
 
@@ -118,8 +120,40 @@ export function PaymentsPage({
     return [...groups.values()].sort((a,b)=>a.memberName.localeCompare(b.memberName,'it'))
   },[sortedCompensations])
 
+  const mobilePendingPayments = [...pendingPayments].sort((a,b)=>a.dueDate.localeCompare(b.dueDate))
+
   return <div className="economy-page">
-    <div className="economy-tabs" role="tablist" aria-label="Sezioni economia">
+    <section className="economy-mobile-view" aria-label="Economia mobile">
+      <div className="economy-mobile-switch" role="tablist" aria-label="Vista economia">
+        <button type="button" role="tab" id="mobile-economy-statistics" aria-selected={mobileTab==='statistics'} aria-controls="mobile-economy-content" className={mobileTab==='statistics'?'active':''} onClick={()=>setMobileTab('statistics')}>
+          <CircleDollarSign size={17}/><span>Statistiche</span>
+        </button>
+        <button type="button" role="tab" id="mobile-economy-upcoming" aria-selected={mobileTab==='upcoming'} aria-controls="mobile-economy-content" className={mobileTab==='upcoming'?'active':''} onClick={()=>setMobileTab('upcoming')}>
+          <CalendarClock size={17}/><span>Prossimi pagamenti</span>
+        </button>
+      </div>
+      <div className="economy-mobile-content" id="mobile-economy-content" role="tabpanel" aria-labelledby={mobileTab==='statistics'?'mobile-economy-statistics':'mobile-economy-upcoming'}>
+        {mobileTab === 'statistics'
+          ? <StatsPage data={data} mode="financial"/>
+          : <section className="economy-mobile-upcoming section-block" aria-label="Prossimi pagamenti in sola lettura">
+              <div className="economy-mobile-upcoming-heading">
+                <div><h2>Prossimi pagamenti</h2><p>Scadenze e importi da incassare</p></div>
+                <span>{mobilePendingPayments.length}</span>
+              </div>
+              <div className="economy-mobile-upcoming-list">
+                {mobilePendingPayments.map(p=><article key={p.id} className={`economy-mobile-payment-item ${p.dueDate<today?'is-overdue':''}`}>
+                  <div className="economy-mobile-payment-date"><CalendarClock size={14}/><span>{formatShortDate(p.dueDate)}</span></div>
+                  <span className={`economy-mobile-payment-countdown ${p.dueDate<today?'overdue':''}`}>{countdownLabel(p.dueDate)}</span>
+                  <div className="economy-mobile-payment-client"><strong>{client(p.clientId)}</strong><small>{p.label}</small></div>
+                  <strong className="economy-mobile-payment-value">{money(invoiceGross(p.amount,p.invoiced))}</strong>
+                </article>)}
+                {!mobilePendingPayments.length && <div className="empty-inline">Nessun pagamento da incassare.</div>}
+              </div>
+            </section>}
+      </div>
+    </section>
+    <div className="economy-desktop-view">
+      <div className="economy-tabs" role="tablist" aria-label="Sezioni economia">
       <button className={tab === 'income' ? 'active' : ''} onClick={() => setTab('income')}><CircleDollarSign size={14}/><span>Incassi</span></button>
       <button className={tab === 'compensations' ? 'active' : ''} onClick={() => setTab('compensations')}><WalletCards size={14}/><span>Stipendi</span></button>
       <button className={tab === 'recurrences' ? 'active' : ''} onClick={() => setTab('recurrences')}><Repeat2 size={14}/><span>Ricorrenze</span></button>
@@ -325,5 +359,6 @@ export function PaymentsPage({
     </div>
 
     {editor && <RecordEditorModal kind={editor.kind} record={editor.record} data={data} actions={actions} onClose={() => setEditor(null)}/>}
+    </div>
   </div>
 }
