@@ -535,3 +535,9 @@
     display:none!important;
   }
 }
+
+@media(max-width:760px){
+  /* The mobile timeline is a reading list; content creation stays in the detailed editor / monthly calendar. */
+  .page-editorial .editorial-day-tasklike .editorial-column-add{display:none!important}
+  .page-clients .clients-page-stack > .page-section .section-heading .eyebrow{display:none!important}
+}
