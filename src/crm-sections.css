@@ -342,3 +342,196 @@
     min-height:165px;
   }
 }
+
+/* Mobile essentials — Task, Editoriale e Clienti. Desktop intentionally unchanged. */
+.todo-mobile-quick-panels{display:contents}
+.editorial-overdue-mobile-toggle{display:none}
+@media(max-width:760px){
+  /* Task: keep just Open / Completed controls, remove the filter popover. */
+  .page-tasks .task-filter-popover-wrap{display:none!important}
+  .page-tasks .todo-toolbar.task-toolbar-compact{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .page-tasks .todo-mobile-quick-panels{
+    display:grid;
+    width:100%;
+    min-width:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:9px;
+    margin-bottom:13px;
+  }
+  .page-tasks .todo-mobile-quick-panels.has-open-panel{
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  .page-tasks .todo-mobile-quick-panels > .todo-overdue-panel{
+    display:block!important;
+    box-sizing:border-box;
+    min-width:0;
+    width:100%;
+    margin:0!important;
+    padding:13px 10px!important;
+    border-radius:18px!important;
+  }
+  .page-tasks .todo-mobile-quick-panels > .todo-overdue-panel.is-open{
+    grid-column:1/-1;
+    padding:16px!important;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-toggle{
+    display:grid!important;
+    width:100%;
+    min-width:0;
+    grid-template-columns:minmax(0,1fr) auto 15px!important;
+    align-items:center;
+    gap:5px!important;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-toggle h3{
+    margin:0!important;
+    font-size:15px!important;
+    line-height:1.13;
+    font-weight:760;
+    white-space:nowrap;
+    letter-spacing:-.04em;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-title-row{
+    min-width:0;
+    display:block!important;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-panel:not(.is-open) .todo-overdue-owner-pills{
+    display:none!important;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-panel.is-open .todo-overdue-title-row{
+    display:flex!important;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:7px;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-backlog-mobile .eyebrow{
+    display:none!important;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-count{
+    min-width:25px;
+    height:25px;
+    padding:0 6px;
+    font-size:11px;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-chevron{
+    width:15px;
+    height:15px;
+  }
+  .page-tasks .todo-mobile-quick-panels .todo-overdue-list{
+    margin-top:13px;
+  }
+
+  /* Editoriale: title and Timeline/Mensile switch only, no mobile filters or top plus. */
+  .page-editorial .editorial-planner-head{
+    display:block!important;
+    width:100%;
+    min-width:0;
+    padding:0 2px!important;
+    margin-bottom:10px!important;
+  }
+  .page-editorial .editorial-planner-head h2{
+    margin:0!important;
+    font-size:clamp(28px,6.6vw,36px)!important;
+    font-weight:760!important;
+    line-height:1.05!important;
+    letter-spacing:-.055em!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+  }
+  .page-editorial .editorial-planner-head .todo-new-task{
+    display:none!important;
+  }
+  .page-editorial .editorial-task-toolbar{
+    display:none!important;
+  }
+  .page-editorial .editorial-view-mode-tabs{
+    margin-bottom:12px;
+  }
+  .page-editorial .editorial-overdue-panel{
+    padding:10px 12px!important;
+    margin-bottom:12px;
+    border-radius:17px;
+  }
+  .page-editorial .editorial-overdue-head{
+    display:none!important;
+  }
+  .page-editorial .editorial-overdue-mobile-toggle{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto 19px;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    min-height:34px;
+    padding:0;
+    color:#232326;
+    text-align:left;
+    background:transparent;
+  }
+  .page-editorial .editorial-overdue-mobile-title{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+    font-size:15px;
+    font-weight:760;
+    letter-spacing:-.035em;
+  }
+  .page-editorial .editorial-overdue-mobile-count{
+    display:grid;
+    place-items:center;
+    min-width:25px;
+    height:25px;
+    padding:0 7px;
+    border-radius:50%;
+    background:rgba(195,58,43,.10);
+    color:#bb4b3b;
+    font-size:12px;
+    font-weight:790;
+  }
+  .page-editorial .editorial-overdue-mobile-chevron{
+    color:#9e9a98;
+    transition:transform .18s ease;
+  }
+  .page-editorial .editorial-overdue-panel.is-open .editorial-overdue-mobile-chevron{
+    transform:rotate(180deg);
+  }
+  .page-editorial .editorial-overdue-panel:not(.is-open) > .editorial-overdue-columns{
+    display:none!important;
+  }
+  .page-editorial .editorial-overdue-panel.is-open > .editorial-overdue-columns{
+    margin-top:12px!important;
+  }
+
+  /* Clienti: only the client list, New client, tabs and details. */
+  main.page-clients:has(> .clients-page-stack) > .page-header.page-header-clean{
+    display:none!important;
+  }
+  main.page-clients .clients-page-stack > .client-control{
+    display:none!important;
+  }
+  main.page-clients .clients-page-stack{
+    padding-top:14px;
+    gap:0;
+  }
+  main.page-clients .clients-page-stack > .page-section{
+    margin-top:0!important;
+  }
+  main.page-clients .client-list-row-sortable{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  main.page-clients .client-list-row-sortable > .client-mobile-order,
+  main.page-clients .client-list-row-sortable > .client-reorder-handle{
+    display:none!important;
+  }
+  main.page-clients .client-row-open{
+    padding-right:13px!important;
+  }
+  body:has(.clients-page-stack) > #root .desktop-floating-add,
+  body:has(.clients-page-stack) .desktop-floating-add{
+    display:none!important;
+  }
+}
