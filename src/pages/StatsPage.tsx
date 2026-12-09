@@ -405,7 +405,7 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
     <div className="stats-dashboard-grid">
       <section className="section-block stats-card-large stats-task-compact">
         <div className="section-heading">
-          <div><p className="eyebrow">Operatività</p><h2>Task, in breve</h2></div>
+          <div><p className="eyebrow">Operatività</p><h2><span className="team-task-heading-desktop">Task, in breve</span><span className="team-task-heading-mobile">Recap task</span></h2></div>
           <span className="stats-side-note">solo essenziale</span>
         </div>
         <div className="stats-summary-grid">
