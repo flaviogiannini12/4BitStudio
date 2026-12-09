@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cloudEnabled, supabase } from '../lib/supabase'
+import { isMobileClientReadOnly } from '../lib/mobileReadOnly'
 
 interface AccessRow {
   id: string
@@ -48,6 +49,7 @@ export function ClientAccessSection({ clientId }: { clientId: string }) {
   }
 
   function openEdit(row: AccessRow) {
+    if(isMobileClientReadOnly()) return
     setEditing(row)
     setFormOpen(true)
     setError(null)
@@ -55,6 +57,7 @@ export function ClientAccessSection({ clientId }: { clientId: string }) {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (editing && isMobileClientReadOnly()) return
     if (!supabase) return
     const fd = new FormData(e.currentTarget)
     const { error } = await supabase.rpc('upsert_access_credential', {
@@ -77,6 +80,7 @@ export function ClientAccessSection({ clientId }: { clientId: string }) {
   }
 
   async function remove(id: string) {
+    if (isMobileClientReadOnly()) return
     if (!supabase || !window.confirm('Eliminare questo accesso?')) return
     const { error } = await supabase.rpc('delete_access_credential', { p_id: id })
     if (error) setError(error.message)
