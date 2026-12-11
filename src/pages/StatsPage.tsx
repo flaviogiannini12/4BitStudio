@@ -192,6 +192,7 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
 
   return <div className="stats-page stats-page-v2 stats-money-first">
     {mode === 'financial' && <>
+    <div className="stats-main-heading"><h2>Statistiche</h2></div>
     <section className="stats-month-hero section-block stats-finance-hero">
       <div className="stats-month-head">
         <div>
