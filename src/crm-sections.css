@@ -1410,3 +1410,14 @@
     letter-spacing:-.045em!important;
   }
 }
+
+/* Riserva l'altezza della navbar fissa: il contenuto non deve finire sotto il menu. */
+@media(min-width:901px){
+  main.app-shell{padding-top:96px}
+}
+@media(min-width:761px) and (max-width:900px){
+  main.app-shell{padding-top:20px}
+}
+@media(max-width:760px){
+  main.app-shell{padding-top:18px}
+}
