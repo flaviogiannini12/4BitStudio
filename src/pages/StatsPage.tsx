@@ -1,7 +1,5 @@
 import {
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
   CalendarClock,
   CircleDollarSign,
   Clock3,
@@ -75,9 +73,6 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
   const monthlyRecurringEquivalent = annualRecurring / 12
   const avgAnnualizedRecurrence = activeRecurrences.length ? annualRecurring / activeRecurrences.length : 0
 
-  const paidThisMonthRows = paid.filter(payment => payment.paidAt?.startsWith(currentMonth))
-  const paidThisMonth = paidThisMonthRows.reduce((sum,payment) => sum + grossAmount(payment.amount,payment.invoiced), 0)
-  const taxesThisMonth = paidThisMonthRows.reduce((sum,payment) => sum + taxAmount(payment.amount,payment.invoiced), 0)
 
   const paidThisYearRows = paid.filter(payment => payment.paidAt?.startsWith(yearPrefix))
   const paidThisYear = paidThisYearRows.reduce((sum,payment) => sum + grossAmount(payment.amount,payment.invoiced), 0)
@@ -97,16 +92,6 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
   const next30Total = pending
     .filter(payment => payment.dueDate >= today && payment.dueDate <= addDays(today,30))
     .reduce((sum,payment) => sum + grossAmount(payment.amount,payment.invoiced), 0)
-
-  const ledgerExpenseMonth = data.ledgerEntries
-    .filter(entry => entry.direction === 'expense' && entry.entryDate?.startsWith(currentMonth))
-    .reduce((sum,entry) => sum + entry.amount,0)
-
-  const ledgerExpenseYear = data.ledgerEntries
-    .filter(entry => entry.direction === 'expense' && entry.entryDate?.startsWith(yearPrefix))
-    .reduce((sum,entry) => sum + entry.amount,0)
-
-  const yearCashflow = paidThisYear - ledgerExpenseYear
 
   const annualizedByClient = activeClients.map(client => ({
     label:client.name,
@@ -375,20 +360,6 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
             <div><strong>{row.label}</strong><span>{money(row.value)}</span></div>
             <span><i style={{width:`${row.value ? Math.max(5,row.value/maxAging*100) : 0}%`}}/></span>
           </div>)}
-        </div>
-      </section>
-    </div>
-
-    <div className="stats-dashboard-grid">
-      <section className="section-block stats-card-large stats-money-card">
-        <div className="section-heading">
-          <div><p className="eyebrow">Quadro economico</p><h2>Lordo e uscite</h2></div>
-          <CircleDollarSign size={18} className="heading-icon"/>
-        </div>
-        <div className="stats-money-grid">
-          <MoneyMetric icon={ArrowUpRight} label="Incassi lordi mese" value={money(paidThisMonth)} positive sub={money(taxesThisMonth)+' tasse stimate'}/>
-          <MoneyMetric icon={ArrowDownRight} label="Uscite mese" value={money(ledgerExpenseMonth)}/>
-          <MoneyMetric icon={Landmark} label="Risultato lordo anno" value={money(yearCashflow)} positive={yearCashflow>=0} sub={money(paidThisYear)+' incassi lordi · '+money(ledgerExpenseYear)+' uscite'}/>
         </div>
       </section>
     </div>
