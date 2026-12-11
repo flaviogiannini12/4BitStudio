@@ -352,7 +352,6 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
           <p className="eyebrow">Planner operativo</p>
           <h2>Task</h2>
         </div>
-        <button className="primary-button todo-new-task icon-only-add" title="Nuova attività" aria-label="Nuova attività" onClick={() => openCreate(null)}><Plus size={16}/></button>
       </div>
 
       <div className="todo-toolbar task-toolbar-compact">
