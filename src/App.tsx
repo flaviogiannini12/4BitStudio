@@ -4,7 +4,6 @@ import { AppNav, type AppPage } from './components/AppNav'
 import { CompletionConfetti } from './components/CompletionConfetti'
 import { PremiumLoader } from './components/PremiumLoader'
 import { AuthScreen } from './components/AuthScreen'
-import { PageHeader } from './components/PageHeader'
 import { QuickCreateModal } from './components/QuickCreateModal'
 import { WorkspaceJoin } from './components/WorkspaceJoin'
 import { useAuth } from './hooks/useAuth'
@@ -77,7 +76,7 @@ export default function App() {
     <CompletionConfetti burst={confettiBurst}/>
     <AppNav page={page} onChange={navigate}/>
     <main className={`app-shell page-${page}`}>
-      {page === 'team' && <PageHeader title="" onAdd={createFromFloating} user={auth.user} showAdd={false} showLogout/>} 
+
       {studio.error && <div className="global-error"><AlertCircle size={15}/><span>{studio.error}</span><button onClick={() => void studio.reload()}><RefreshCw size={14}/></button></div>}
       {page === 'editorial' && editorial.error && <div className="global-error"><AlertCircle size={15}/><span>{editorial.error}</span><button onClick={() => void editorial.reload()}><RefreshCw size={14}/></button></div>}
       {studio.loading ? <PremiumLoader/> : <>
