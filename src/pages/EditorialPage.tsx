@@ -17,8 +17,6 @@ import type { Client, TeamMember } from '../types/studio'
 type Actions=ReturnType<typeof useEditorial>['actions']
 type View='calendar'|'monthly'|'archive'
 
-const PLATFORM_ORDER: EditorialPlatform[]=['facebook','instagram','facebook_only','tiktok','youtube','whatsapp']
-const STATUS_FILTERS: EditorialStatus[]=['to_produce','ready']
 const EDITORIAL_EDITOR_SESSION_KEY='4bit-editorial-editor-session-v1'
 
 type EditorialEditorSession = {
@@ -109,8 +107,6 @@ export function EditorialPage({
   const [view,setView]=useState<View>('calendar')
   const [overdueMobileOpen,setOverdueMobileOpen]=useState(false)
   const [account,setAccount]=useState<'all'|EditorialAccount>('all')
-  const [platform,setPlatform]=useState<'all'|EditorialPlatform>('all')
-  const [status,setStatus]=useState<'all'|EditorialStatus>('all')
   const [search,setSearch]=useState('')
   const [editorOpen,setEditorOpen]=useState(false)
   const [editing,setEditing]=useState<EditorialItem|null>(null)
@@ -183,15 +179,13 @@ export function EditorialPage({
     const isArchive=shouldBeInArchive(item,today)
     if(view==='archive' ? !isArchive : isArchive) return false
     if(account!=='all' && item.account!==account) return false
-    if(platform!=='all' && !item.platforms.includes(platform)) return false
-    if(status!=='all' && item.status!==status) return false
     if(search.trim()){
       const q=search.trim().toLowerCase()
       const hay=[item.title,item.description,editorialAccountLabel[item.account],...item.platforms.map(value=>editorialPlatformLabel[value])].join(' ').toLowerCase()
       if(!hay.includes(q)) return false
     }
     return true
-  }),[data.items,view,account,platform,status,search,today])
+  }),[data.items,view,account,search,today])
 
   const byDate=useMemo(()=>{
     const map=new Map<string,EditorialItem[]>()
@@ -250,13 +244,11 @@ export function EditorialPage({
 
   function changeView(next:View){
     setView(next)
-    setStatus('all')
     setSearch('')
   }
 
   function changeAccount(next:'all'|EditorialAccount){
     setAccount(next)
-    if((next==='autoscuola_susa' && platform==='whatsapp') || (next==='casaro' && platform==='youtube')) setPlatform('all')
   }
 
   return <>
@@ -280,22 +272,6 @@ export function EditorialPage({
           </div>
           <span className="task-filter-counter"><strong>{visibleCount}</strong> contenuti</span>
         </div>
-
-        <label className="todo-filter-select">
-          <span>Canale</span>
-          <select value={platform} onChange={e=>setPlatform(e.target.value as 'all'|EditorialPlatform)}>
-            <option value="all">Tutti i canali</option>
-            {PLATFORM_ORDER.filter(value=>(value!=='whatsapp' || account!=='autoscuola_susa') && (value!=='youtube' || account!=='casaro')).map(value=><option key={value} value={value}>{editorialPlatformLabel[value]}</option>)}
-          </select>
-        </label>
-
-        {view==='calendar' && <label className="todo-filter-select">
-          <span>Stato</span>
-          <select value={status} onChange={e=>setStatus(e.target.value as 'all'|EditorialStatus)}>
-            <option value="all">Tutti gli stati</option>
-            {STATUS_FILTERS.map(value=><option key={value} value={value}>{editorialStatusLabel[value]}</option>)}
-          </select>
-        </label>}
 
         <button
           className={`editorial-view-toggle ${view==='archive'?'active':''}`}
