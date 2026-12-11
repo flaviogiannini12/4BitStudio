@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, Plus, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, Plus, X } from 'lucide-react'
 import { EditorialAccountLogo } from './EditorialBrandIcons'
 import { editorialPlatformLabel } from '../lib/editorialConfig'
 import { exportEditorialXlsx, inspectEditorialXlsx, monthKey, type CalendarExcelPreview } from '../lib/editorialExcel'
@@ -103,10 +103,6 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
   }
   return <section className="editorial-monthly-shell" aria-label="Vista mensile dei piani editoriali">
     <div className="editorial-monthly-toolbar">
-      <div className="editorial-monthly-heading">
-        <span className="editorial-monthly-heading-icon"><CalendarDays size={20}/></span>
-        <div><h3>Calendari mensili</h3><p>Due piani affiancati, un solo colpo d'occhio</p></div>
-      </div>
       <div className="editorial-monthly-controls">
         <div className="editorial-month-pager">
           <button type="button" aria-label="Mese precedente" onClick={()=>{setMonth(x=>shiftMonth(x,-1));setError('');setNotice('');setImportPreview(null)}}><ChevronLeft size={17}/></button>
@@ -121,10 +117,6 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
       </div>
     </div>
 
-    <div className="editorial-monthly-intro">
-      <FileSpreadsheet size={16}/>
-      <span>Esporta il mese, fai rielaborare i fogli <strong>CASARO</strong> e <strong>SUSA</strong> all'AI e reimportali. Gli ID originali consentono aggiornamenti senza duplicazioni.</span>
-    </div>
     {error && <div className="editorial-monthly-feedback error" role="alert">{error}</div>}
     {notice && <div className="editorial-monthly-feedback success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
 
