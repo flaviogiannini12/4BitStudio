@@ -96,12 +96,14 @@ export function EditorialPage({
   members,
   clients,
   actions,
+  createSignal,
   onCelebrate,
 }:{
   data:EditorialData
   members:TeamMember[]
   clients:Client[]
   actions:Actions
+  createSignal:number
   onCelebrate:()=>void
 }) {
   const [view,setView]=useState<View>('calendar')
@@ -109,6 +111,7 @@ export function EditorialPage({
   const [account,setAccount]=useState<'all'|EditorialAccount>('all')
   const [search,setSearch]=useState('')
   const [editorOpen,setEditorOpen]=useState(false)
+  const previousCreateSignal=useRef(createSignal)
   const [editing,setEditing]=useState<EditorialItem|null>(null)
   const [newDate,setNewDate]=useState<string|null>(null)
   const [newAccount,setNewAccount]=useState<EditorialAccount|undefined>(undefined)
@@ -220,6 +223,11 @@ export function EditorialPage({
     writeEditorialEditorSession({mode:'create',date:targetDate,account:presetAccount})
   }
 
+  useEffect(()=>{
+    if(createSignal>previousCreateSignal.current) openCreate(today,account==='all'?undefined:account)
+    previousCreateSignal.current=createSignal
+  },[createSignal])
+
   function openEdit(item:EditorialItem){
     setEditing(item)
     setNewDate(item.publishDate)
@@ -255,7 +263,6 @@ export function EditorialPage({
     <section className="todo-planner-page editorial-task-page">
       <div className="todo-planner-head editorial-planner-head">
         <div><h2>Calendario editoriale</h2></div>
-        <button className="primary-button todo-new-task icon-only-add" title="Nuovo contenuto" aria-label="Nuovo contenuto" onClick={()=>openCreate(today,account==='all'?undefined:account)}><Plus size={16}/></button>
       </div>
 
       <div className="editorial-view-mode-tabs" role="group" aria-label="Vista del piano editoriale">
