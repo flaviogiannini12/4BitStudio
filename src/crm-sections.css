@@ -1421,3 +1421,57 @@
 @media(max-width:760px){
   main.app-shell{padding-top:18px}
 }
+
+/*
+ * Editoriale desktop: a single, tight header row below the fixed navbar.
+ * The previous double top padding (app shell + editorial planner) left ~180px
+ * empty space. Mobile retains its existing independent vertical layout.
+ */
+@media(min-width:901px){
+  main.page-editorial > .editorial-task-page{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-content:start;
+    align-items:start;
+    column-gap:18px;
+    row-gap:12px!important;
+    padding-top:0!important;
+    padding-bottom:84px;
+  }
+  main.page-editorial .editorial-planner-head{
+    grid-column:1;
+    grid-row:1;
+    display:flex!important;
+    min-width:0;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    align-self:center;
+    padding:0 2px!important;
+    margin:0!important;
+  }
+  main.page-editorial .editorial-view-mode-tabs{
+    grid-column:2;
+    grid-row:1;
+    justify-self:end;
+    align-self:center;
+    margin:0!important;
+  }
+  main.page-editorial .editorial-task-toolbar{
+    grid-column:1/-1;
+    grid-row:2;
+    min-width:0;
+    margin:0!important;
+  }
+  main.page-editorial .editorial-task-page > .editorial-calendar-tasklike,
+  main.page-editorial .editorial-task-page > .editorial-monthly-shell,
+  main.page-editorial .editorial-task-page > .editorial-archive-tasklike{
+    grid-column:1/-1;
+    min-width:0;
+    margin:0!important;
+  }
+}
+@media(min-width:761px) and (max-width:900px){
+  main.page-editorial .editorial-task-page{
+    padding-top:0!important;
+  }
+}
