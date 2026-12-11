@@ -1340,3 +1340,73 @@
     cursor:default;
   }
 }
+
+/* Un unico accesso rapido alla creazione in tutte le sezioni, senza mega intestazioni. */
+.global-floating-create{
+  position:fixed;
+  z-index:85;
+  right:clamp(18px,2.4vw,36px);
+  bottom:clamp(18px,2.4vw,34px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:56px;
+  min-width:56px;
+  height:56px;
+  padding:0;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:17px;
+  background:#09090b;
+  color:#fff;
+  box-shadow:0 10px 24px rgba(0,0,0,.20);
+  cursor:pointer;
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.global-floating-create:hover{
+  transform:translateY(-2px);
+  background:#202024;
+  box-shadow:0 14px 30px rgba(0,0,0,.23);
+}
+.global-floating-create:active{transform:translateY(0) scale(.96)}
+.global-floating-create:focus-visible{
+  outline:3px solid #5b86dc;
+  outline-offset:3px;
+}
+.global-floating-create svg{width:24px;height:24px;stroke-width:2}
+@media(min-width:761px){
+  /* Team mantiene il solo pulsante logout, senza una grossa intestazione vuota. */
+  main.page-team > .page-header.page-header-clean{
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    padding:12px 4px 0;
+    margin:0;
+    min-height:0;
+  }
+  main.page-team > .page-header.page-header-clean>div:first-child{display:none}
+  main.page-team > .page-header.page-header-clean .header-actions{width:auto;margin:0}
+  main.page-editorial .editorial-planner-head h2{
+    font-size:clamp(20px,1.8vw,25px)!important;
+    line-height:1.15!important;
+    letter-spacing:-.04em!important;
+  }
+}
+@media(max-width:760px){
+  .global-floating-create{
+    z-index:87;
+    right:18px;
+    bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 89px);
+    width:48px;
+    min-width:48px;
+    height:48px;
+    border-radius:15px;
+    box-shadow:0 9px 24px rgba(0,0,0,.17);
+  }
+  .global-floating-create svg{width:22px;height:22px}
+  main.page-editorial .editorial-planner-head h2{
+    font-size:23px!important;
+    line-height:1.18!important;
+    letter-spacing:-.045em!important;
+  }
+}
