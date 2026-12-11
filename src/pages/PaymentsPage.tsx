@@ -329,7 +329,7 @@ export function PaymentsPage({
 
     {tab === 'statistics' && <StatsPage data={data} mode="financial"/>}
 
-    <div className="economy-moved-home">
+    {(tab === 'income' || tab === 'recurrences') && <div className="economy-moved-home">
       <section className="section-block payments-focus home-payments-focus">
         <div className="section-heading home-payments-heading">
           <h2>Pagamenti imminenti</h2>
@@ -356,7 +356,7 @@ export function PaymentsPage({
           {!recurrences.some(r=>r.active) && <div className="empty-inline">Nessuna ricorrenza attiva.</div>}
         </div>
       </section>
-    </div>
+    </div>}
 
     {editor && <RecordEditorModal kind={editor.kind} record={editor.record} data={data} actions={actions} onClose={() => setEditor(null)}/>}
     </div>
