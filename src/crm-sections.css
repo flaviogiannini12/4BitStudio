@@ -1475,3 +1475,65 @@
     padding-top:0!important;
   }
 }
+
+/*
+ * Titoli principali coerenti con "Task":
+ * stessa gerarchia (28px), peso regolare, allineamento e spaziatura.
+ * Non cambia la tipografia delle card, dei numeri o dei moduli.
+ */
+:root{
+  --studio-section-title-size:28px;
+  --studio-section-title-weight:400;
+  --studio-section-title-leading:1.16;
+  --studio-section-title-spacing:-.055em;
+}
+main.page-tasks .todo-planner-head h2,
+main.page-editorial .editorial-planner-head h2,
+main.page-clients .clients-page-stack > .client-control > .section-heading h2,
+main.page-clients .clients-page-stack > .page-section > .section-heading h2,
+main.page-payments .economy-desktop-view > .economy-panel > .section-heading h2,
+main.page-payments .stats-main-heading h2,
+main.page-team .team-page-stack > .compact-block > .section-heading h2,
+main.page-team .team-page-stack > .studio-access-block > .section-heading h2,
+main.page-team .team-page-stack .stats-task-compact > .section-heading h2,
+main.page-team .team-summary-near-tasks > .section-heading h2{
+  font-family:var(--studio-typeface,inherit)!important;
+  font-size:var(--studio-section-title-size)!important;
+  font-weight:var(--studio-section-title-weight)!important;
+  line-height:var(--studio-section-title-leading)!important;
+  letter-spacing:var(--studio-section-title-spacing)!important;
+  margin:0!important;
+  text-wrap:balance;
+}
+main.page-payments .stats-main-heading{
+  display:flex;
+  align-items:center;
+  min-height:34px;
+  padding:0 4px;
+  margin:0 0 2px;
+}
+main.page-team .team-page-stack > .compact-block > .section-heading,
+main.page-team .team-page-stack > .studio-access-block > .section-heading{
+  align-items:center;
+}
+@media(max-width:760px){
+  :root{
+    --studio-section-title-size:clamp(23px,6.6vw,28px);
+  }
+  /* Le statistiche mobile hanno già il loro nome nello switch. */
+  main.page-payments .economy-mobile-view .stats-main-heading{
+    display:none!important;
+  }
+  main.page-payments .economy-mobile-upcoming-heading h2{
+    font-family:var(--studio-typeface,inherit)!important;
+    font-size:var(--studio-section-title-size)!important;
+    font-weight:var(--studio-section-title-weight)!important;
+    line-height:var(--studio-section-title-leading)!important;
+    letter-spacing:var(--studio-section-title-spacing)!important;
+    margin:0!important;
+  }
+  main.page-team .studio-access-block .section-heading h2,
+  main.page-team .team-page-stack > .compact-block > .section-heading h2{
+    font-size:clamp(21px,5.6vw,24px)!important;
+  }
+}
