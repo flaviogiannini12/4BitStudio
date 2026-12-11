@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowUpRight,
   CalendarClock,
   CircleDollarSign,
   Clock3,
