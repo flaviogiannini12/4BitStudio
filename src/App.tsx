@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, RefreshCw } from 'lucide-react'
+import { AlertCircle, Plus, RefreshCw } from 'lucide-react'
 import { AppNav, type AppPage } from './components/AppNav'
 import { CompletionConfetti } from './components/CompletionConfetti'
 import { PremiumLoader } from './components/PremiumLoader'
@@ -26,14 +26,6 @@ function readPage(): AppPage {
   return pages.includes(value as AppPage) ? value as AppPage : 'clients'
 }
 
-const titles: Record<AppPage, { title: string; eyebrow: string }> = {
-  clients: { title: 'Ogni cliente, nel suo posto.', eyebrow: '' },
-  tasks: { title: 'Cosa c’è da fare.', eyebrow: '' },
-  editorial: { title: '', eyebrow: '' },
-  payments: { title: 'Economia dello studio.', eyebrow: '' },
-  team: { title: 'Team', eyebrow: '' },
-}
-
 export default function App() {
   const auth = useAuth()
   const studio = useStudio(auth.user, !auth.cloudEnabled || Boolean(auth.user))
@@ -41,6 +33,7 @@ export default function App() {
   const [page, setPage] = useState<AppPage>(readPage)
   const [createKind, setCreateKind] = useState<CreateKind | null>(null)
   const [taskCreateSignal,setTaskCreateSignal] = useState(0)
+  const [editorialCreateSignal,setEditorialCreateSignal] = useState(0)
   const [selectedClient, setSelectedClient] = useState<string | null>(null)
   const [confettiBurst, setConfettiBurst] = useState(0)
   const [bootReady, setBootReady] = useState(false)
@@ -74,24 +67,28 @@ export default function App() {
   if (auth.cloudEnabled && !auth.user) return <AuthScreen/>
   if (auth.cloudEnabled && studio.needsWorkspace) return <WorkspaceJoin onJoin={studio.joinStudio}/>
 
-  const current = titles[page]
+  function createFromFloating() {
+    if(page==='tasks') return setTaskCreateSignal(value=>value+1)
+    if(page==='editorial') return setEditorialCreateSignal(value=>value+1)
+    setCreateKind('task')
+  }
 
   return <>
     <CompletionConfetti burst={confettiBurst}/>
     <AppNav page={page} onChange={navigate}/>
     <main className={`app-shell page-${page}`}>
-      {page !== 'editorial' && <PageHeader title={current.title} eyebrow={current.eyebrow} onAdd={() => page === 'tasks' ? setTaskCreateSignal(value=>value+1) : setCreateKind('task')} user={auth.user} showLogout={page === 'team'}/>} 
+      {page === 'team' && <PageHeader title="" onAdd={createFromFloating} user={auth.user} showAdd={false} showLogout/>} 
       {studio.error && <div className="global-error"><AlertCircle size={15}/><span>{studio.error}</span><button onClick={() => void studio.reload()}><RefreshCw size={14}/></button></div>}
       {page === 'editorial' && editorial.error && <div className="global-error"><AlertCircle size={15}/><span>{editorial.error}</span><button onClick={() => void editorial.reload()}><RefreshCw size={14}/></button></div>}
       {studio.loading ? <PremiumLoader/> : <>
         {page === 'clients' && <ClientsPage data={studio.data} actions={studio.actions} selectedId={selectedClient} onSelect={setSelectedClient} onNew={() => setCreateKind('client')}/>} 
         {page === 'tasks' && <TasksPage data={studio.data} actions={studio.actions} createSignal={taskCreateSignal} onCelebrate={celebrateCompletion}/>} 
-        {page === 'editorial' && (editorial.loading ? <PremiumLoader/> : <EditorialPage data={editorial.data} members={studio.data.members} clients={studio.data.clients} actions={editorial.actions} onCelebrate={celebrateCompletion}/>)} 
+        {page === 'editorial' && (editorial.loading ? <PremiumLoader/> : <EditorialPage data={editorial.data} members={studio.data.members} clients={studio.data.clients} actions={editorial.actions} createSignal={editorialCreateSignal} onCelebrate={celebrateCompletion}/>)} 
         {page === 'payments' && <PaymentsPage data={studio.data} actions={studio.actions}/>} 
         {page === 'team' && <TeamPage data={studio.data} actions={studio.actions} onNew={() => setCreateKind('member')}/>} 
       </>}
     </main>
-    {page !== 'editorial' && page !== 'payments' && page !== 'tasks' && <button className="desktop-floating-add" title="Nuova attività" aria-label="Nuova attività" onClick={() => setCreateKind('task')}>+ Nuova attività</button>}
+    <button className="global-floating-create" type="button" title="Nuova attività" aria-label="Nuova attività" onClick={createFromFloating}><Plus size={23}/></button>
     {createKind && <QuickCreateModal data={studio.data} actions={studio.actions} initialKind={createKind} onClose={() => setCreateKind(null)}/>} 
   </>
 }
