@@ -1623,3 +1623,144 @@ main.page-team .team-page-stack > .studio-access-block > .section-heading{
     overflow-x:hidden;
   }
 }
+
+/* Economia desktop: debiti prima dei movimenti, archivi chiusi di default.
+   La vista mobile di sola consultazione resta identica. */
+@media(min-width:761px){
+  main.page-payments .economy-debts-movements{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:14px;
+    min-width:0;
+  }
+  main.page-payments .economy-debts-movements > .economy-panel{
+    width:100%;
+    min-width:0;
+  }
+  main.page-payments .economy-income-panel{
+    padding:18px 22px 20px;
+  }
+  main.page-payments .economy-income-panel > .section-heading{
+    margin-bottom:9px;
+  }
+  main.page-payments .economy-income-panel .economy-mini-summary{
+    margin:9px 0 11px;
+    gap:8px;
+  }
+  main.page-payments .economy-income-panel .economy-mini-summary > div{
+    padding:9px 12px;
+    border-radius:12px;
+  }
+  main.page-payments .economy-income-panel .economy-mini-summary strong{
+    font-size:15px;
+  }
+  main.page-payments .economy-income-panel .list-toolbar{
+    margin-bottom:8px;
+  }
+  main.page-payments .economy-income-panel .payment-list.full-list{
+    gap:7px;
+  }
+  main.page-payments .economy-income-panel .payment-list.full-list .payment-row{
+    padding:9px 12px;
+    gap:11px;
+    border-radius:15px;
+  }
+  main.page-payments .economy-income-panel .payment-row .countdown-box{
+    min-height:44px;
+    padding:7px 10px;
+    border-radius:11px;
+  }
+  main.page-payments .economy-income-panel .payment-row .invoice-row-breakdown{
+    display:none;
+  }
+}
+main.page-payments .economy-archive{
+  width:100%;
+  min-width:0;
+  margin-top:14px;
+}
+main.page-payments .economy-archive-toggle{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:44px;
+  padding:10px 13px;
+  border:1px solid rgba(15,18,23,.075);
+  border-radius:14px;
+  background:rgba(255,255,255,.55);
+  color:#72767d;
+  text-align:left;
+  font-size:12px;
+  font-weight:750;
+  transition:background .15s ease;
+}
+main.page-payments .economy-archive-toggle:hover{
+  background:rgba(255,255,255,.95);
+}
+main.page-payments .economy-archive-toggle > span:first-child{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1;
+  min-width:0;
+}
+main.page-payments .economy-archive-toggle > svg{
+  transition:transform .16s ease;
+}
+main.page-payments .economy-archive-toggle > svg.is-open{
+  transform:rotate(180deg);
+}
+main.page-payments .economy-archive-count{
+  display:grid;
+  place-items:center;
+  min-width:25px;
+  height:25px;
+  padding:0 7px;
+  background:rgba(5,5,5,.05);
+  border-radius:999px;
+  font-size:11px;
+}
+main.page-payments .economy-archive-list{
+  display:grid;
+  gap:6px;
+  margin-top:9px;
+}
+main.page-payments .economy-archive-record{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto 34px;
+  align-items:center;
+  gap:12px;
+  min-height:53px;
+  padding:10px 12px;
+  border-radius:13px;
+  background:rgba(255,255,255,.73);
+  border:1px solid rgba(5,5,5,.04);
+}
+main.page-payments .economy-archive-record > div{
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+main.page-payments .economy-archive-record strong{
+  color:#282b2d;
+  font-size:12px;
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+main.page-payments .economy-archive-record small{
+  color:#8d9096;
+  font-size:10px;
+  line-height:1.35;
+}
+main.page-payments .economy-archive-record > b{
+  white-space:nowrap;
+  font-size:13px;
+  letter-spacing:-.02em;
+}
+@media(max-width:900px){
+  main.page-payments .economy-archive-record{
+    grid-template-columns:minmax(0,1fr) auto 30px;
+    gap:7px;
+  }
+}
