@@ -127,6 +127,9 @@ export function EditorialItemModal({
   const [saving,setSaving]=useState(false)
   const [localError,setLocalError]=useState<string|null>(null)
   const [descriptionCopied,setDescriptionCopied]=useState(false)
+  const [pendingStepIds,setPendingStepIds]=useState<string[]>([])
+  const [stepOverrides,setStepOverrides]=useState<Record<string,boolean>>({})
+  const stepLocks=useRef(new Set<string>())
   const formRef=useRef<HTMLFormElement>(null)
   const lastSavedSnapshot=useRef('')
   const autosaveTimer=useRef<number|null>(null)
@@ -151,6 +154,9 @@ export function EditorialItemModal({
     lastSavedSnapshot.current=JSON.stringify(initial)
     setLocalError(null)
     setDescriptionCopied(false)
+    stepLocks.current.clear()
+    setStepOverrides({})
+    setPendingStepIds([])
   },[open,item?.id,storageKey,initialAccount])
 
   useEffect(()=>{
@@ -396,6 +402,28 @@ export function EditorialItemModal({
     }
   }
 
+  async function toggleChecklistStep(id:string,done:boolean,shouldCelebrate:boolean) {
+    if(stepLocks.current.has(id)) return
+    stepLocks.current.add(id)
+    setStepOverrides(current=>({...current,[id]:done}))
+    setPendingStepIds(current=>[...current,id])
+    setLocalError(null)
+    try{
+      await actions.setStepDone(id,done)
+      if(done && shouldCelebrate) onCelebrate()
+    }catch(error){
+      setLocalError(error instanceof Error ? error.message : 'Impossibile aggiornare la checklist. Riprova.')
+    }finally{
+      stepLocks.current.delete(id)
+      setStepOverrides(current=>{
+        const next={...current}
+        delete next[id]
+        return next
+      })
+      setPendingStepIds(current=>current.filter(stepId=>stepId!==id))
+    }
+  }
+
   async function removeItem() {
     if(!item || !window.confirm(`Eliminare definitivamente "${item.title}"?`)) return
     setSaving(true)
@@ -525,23 +553,24 @@ export function EditorialItemModal({
               const normalizedLabel=step.label.trim().toLowerCase()
               const manualPhotoEditing=normalizedLabel.includes('photo editing')
               const automatic=!manualPhotoEditing && isAutomaticEditorialStep(step.label)
-              const willPublish = !step.done
+              const done=stepOverrides[step.id] ?? step.done
+              const isPending=pendingStepIds.includes(step.id)
+              const willPublish = !done
                 && ['Pubblicazione social','WhatsApp · Invio'].includes(step.label)
-                && steps.every(other=>other.id===step.id || other.done)
+                && steps.every(other=>other.id===step.id || (stepOverrides[other.id] ?? other.done))
               return <button
                 type="button"
                 key={step.id}
-                disabled={automatic}
-                className={`editorial-check-row ${memberToneClass(name)} ${step.done?'done':'pending'} ${automatic?'automatic':''} ${manualPhotoEditing?'manual-photo-editing':''}`}
-                onClick={()=>{
-                  if(automatic) return
-                  if(willPublish) onCelebrate()
-                  void actions.setStepDone(step.id,!step.done)
-                }}
+                role="checkbox"
+                aria-checked={done}
+                aria-label={`${step.label} · ${name}: ${done?'completata':'da fare'}`}
+                disabled={automatic || isPending}
+                className={`editorial-check-row ${memberToneClass(name)} ${done?'done':'pending'} ${automatic?'automatic':''} ${manualPhotoEditing?'manual-photo-editing':''} ${isPending?'is-saving':''}`}
+                onClick={()=>{ if(!automatic) void toggleChecklistStep(step.id,!done,willPublish) }}
               >
-                <span className="editorial-step-check">{step.done && <Check size={12}/>}</span>
+                <span className="editorial-step-check">{done && <Check size={12}/>}</span>
                 <span className="editorial-check-copy"><strong>{step.label}</strong><small>{name}</small></span>
-                <span className="editorial-check-state">{step.done?'Fatto':manualPhotoEditing?'Da fare':automatic?'Automatico':'Da fare'}</span>
+                <span className="editorial-check-state" aria-live="polite">{isPending?'Salvataggio…':done?'Fatto':automatic?'Automatico':'Da fare'}</span>
               </button>
             })}
           </div>
