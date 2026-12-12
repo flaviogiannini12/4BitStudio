@@ -356,7 +356,7 @@ export function EditorialPage({
               <div className="editorial-day-content-groups editorial-brand-columns">
                 {(['casaro','autoscuola_susa'] as EditorialAccount[]).map(accountKey=>{
                   const accountItems=items.filter(item=>item.account===accountKey)
-                  return <div className={`editorial-brand-column account-${accountKey}`} key={accountKey}>
+                  return <div className={`editorial-brand-column account-${accountKey} ${accountItems.length ? '' : '[@media(max-width:760px)]:hidden!'}`} key={accountKey}>
                     <div className="editorial-brand-column-head">
                       <EditorialAccountLogo account={accountKey} clients={clients}/>
                     </div>
@@ -378,7 +378,7 @@ export function EditorialPage({
                       />)}
                     </div>
                     <button
-                      className="editorial-column-add"
+                      className="editorial-column-add [@media(max-width:760px)]:hidden!"
                       type="button"
                       title={accountKey==='casaro' ? 'Aggiungi contenuto Casaro' : 'Aggiungi contenuto Autoscuola Susa'}
                       aria-label={accountKey==='casaro' ? 'Aggiungi contenuto Casaro' : 'Aggiungi contenuto Autoscuola Susa'}
@@ -386,6 +386,13 @@ export function EditorialPage({
                     ><Plus size={15}/></button>
                   </div>
                 })}
+                <button
+                  className="editorial-column-add [@media(min-width:761px)]:hidden!"
+                  type="button"
+                  title="Aggiungi contenuto"
+                  aria-label="Aggiungi contenuto"
+                  onClick={()=>openCreate(key)}
+                ><Plus size={15}/></button>
               </div>
             </div>
           </section>
