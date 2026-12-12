@@ -1597,3 +1597,29 @@ main.page-team .team-page-stack > .studio-access-block > .section-heading{
     cursor:progress;
   }
 }
+
+/* Inventario nel Piano editoriale: terza vista a piena larghezza del desktop.
+   Rimane indipendente dalle dimensioni dei contenuti e senza scroll laterale mobile. */
+@media(min-width:901px){
+  main.page-editorial .editorial-task-page > .editorial-inventory-shell{
+    grid-column:1/-1;
+    grid-row:2;
+    width:100%;
+    min-width:0;
+    margin:0!important;
+  }
+}
+@media(min-width:761px) and (max-width:900px){
+  main.page-editorial .editorial-task-page > .editorial-inventory-shell{
+    width:100%;
+    min-width:0;
+  }
+}
+@media(max-width:760px){
+  main.page-editorial .editorial-task-page > .editorial-inventory-shell{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    overflow-x:hidden;
+  }
+}
