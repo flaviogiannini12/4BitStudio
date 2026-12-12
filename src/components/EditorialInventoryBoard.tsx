@@ -30,11 +30,9 @@ export function EditorialInventoryBoard({data,members,clients,onCreate,onEdit}:P
     <div className="editorial-day-content-groups editorial-brand-columns editorial-inventory-columns">
       {ACCOUNTS.map(({key,label})=>{
         const items=unscheduled.filter(item=>item.account===key)
-        return <div className={`editorial-brand-column editorial-inventory-column account-${key}`} key={key}>
+        return <div className={`editorial-brand-column editorial-inventory-column account-${key}`} key={key} role="region" aria-label={`Inventario ${label}`}>
           <div className="editorial-brand-column-head">
             <EditorialAccountLogo account={key} clients={clients}/>
-            <span className="editorial-inventory-brand-label">{label}</span>
-            <span className="editorial-inventory-count" aria-label={`${items.length} contenuti`}>{items.length}</span>
           </div>
           <div className="editorial-brand-column-list editorial-inventory-list">
             {items.map(item=><EditorialCard key={item.id} item={item} data={data} members={members} clients={clients} allowDrag={false} onClick={()=>onEdit(item)}/>)}
