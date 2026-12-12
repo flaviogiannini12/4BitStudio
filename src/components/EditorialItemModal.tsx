@@ -503,14 +503,16 @@ export function EditorialItemModal({
             <span>Data pubblicazione</span>
             <div className="editorial-datetime-control">
               <CalendarDays size={16} aria-hidden="true"/>
-              <input className="field editorial-datetime-input" type="date" min={todayISO()} value={draft.publishDate} onChange={e=>setDraft({...draft,publishDate:e.target.value})}/>
+              <span className="editorial-datetime-display" aria-hidden="true">{draft.publishDate ? new Date(`${draft.publishDate}T12:00:00`).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}) : 'Scegli una data'}</span>
+              <input aria-label="Data pubblicazione" className="field editorial-datetime-input" type="date" min={todayISO()} value={draft.publishDate} onChange={e=>setDraft({...draft,publishDate:e.target.value})}/>
             </div>
           </label>
           {draft.publishDate && <label className="form-field editorial-datetime-field">
             <span>Orario</span>
             <div className="editorial-datetime-control">
               <Clock3 size={16} aria-hidden="true"/>
-              <input className="field editorial-datetime-input" type="time" value={draft.publishTime} onChange={e=>setDraft({...draft,publishTime:e.target.value})}/>
+              <span className="editorial-datetime-display" aria-hidden="true">{draft.publishTime}</span>
+              <input aria-label="Orario di pubblicazione" className="field editorial-datetime-input" type="time" value={draft.publishTime} onChange={e=>setDraft({...draft,publishTime:e.target.value})}/>
             </div>
           </label>}
         </div>
