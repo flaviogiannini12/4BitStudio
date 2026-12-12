@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
-import { Archive, Boxes, CalendarDays, ChevronDown, GripVertical, LayoutGrid, List, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Archive, Boxes, CalendarDays, ChevronDown, LayoutGrid, List, Plus } from 'lucide-react'
 import { EditorialItemModal } from '../components/EditorialItemModal'
+import { EditorialCard } from '../components/EditorialCard'
 import { EditorialMonthlyBoard } from '../components/EditorialMonthlyBoard'
 import { EditorialInventoryBoard } from '../components/EditorialInventoryBoard'
 import { EditorialAccountLogo, PlatformPreviewIcon } from '../components/EditorialBrandIcons'
 import {
   editorialAccountLabel,
   editorialPlatformLabel,
-  editorialStatusLabel,
-  statusLabelForItem,
 } from '../lib/editorialConfig'
-import { memberToneClass } from '../lib/memberTone'
 import type { useEditorial } from '../hooks/useEditorial'
-import type { EditorialAccount, EditorialData, EditorialItem, EditorialPlatform, EditorialStatus } from '../types/editorial'
+import type { EditorialAccount, EditorialData, EditorialItem } from '../types/editorial'
 import type { Client, TeamMember } from '../types/studio'
 
 type Actions=ReturnType<typeof useEditorial>['actions']
@@ -85,13 +83,6 @@ function shouldBeInArchive(item:EditorialItem,today:string){
   return item.publishDate<today
 }
 
-function statusTone(status:EditorialStatus){
-  if(status==='published') return 'published'
-  if(status==='ready') return 'ready'
-  if(status==='review') return 'review'
-  return 'produce'
-}
-
 export function EditorialPage({
   data,
   members,
@@ -109,7 +100,6 @@ export function EditorialPage({
 }) {
   const [view,setView]=useState<View>('calendar')
   const [overdueMobileOpen,setOverdueMobileOpen]=useState(false)
-  const [account,setAccount]=useState<'all'|EditorialAccount>('all')
   const [search,setSearch]=useState('')
   const [editorOpen,setEditorOpen]=useState(false)
   const previousCreateSignal=useRef(createSignal)
@@ -182,14 +172,13 @@ export function EditorialPage({
   const filtered=useMemo(()=>data.items.filter(item=>{
     const isArchive=shouldBeInArchive(item,today)
     if(view==='archive' ? !isArchive : isArchive) return false
-    if(account!=='all' && item.account!==account) return false
     if(search.trim()){
       const q=search.trim().toLowerCase()
       const hay=[item.title,item.description,editorialAccountLabel[item.account],...item.platforms.map(value=>editorialPlatformLabel[value])].join(' ').toLowerCase()
       if(!hay.includes(q)) return false
     }
     return true
-  }),[data.items,view,account,search,today])
+  }),[data.items,view,search,today])
 
   const byDate=useMemo(()=>{
     const map=new Map<string,EditorialItem[]>()
@@ -211,10 +200,6 @@ export function EditorialPage({
   ,[filtered,today])
 
   const archiveItems=useMemo(()=>[...filtered].sort((a,b)=>(b.publishedAt ?? b.archivedAt ?? b.updatedAt).localeCompare(a.publishedAt ?? a.archivedAt ?? a.updatedAt)),[filtered])
-  const visibleCount=view==='calendar'
-    ? filtered.filter(item=>item.publishDate && (item.publishDate>=today || (item.publishDate<today && item.status!=='published' && item.status!=='archived'))).length
-    : archiveItems.length
-
   function openCreate(date:string|null,presetAccount?:EditorialAccount){
     const targetDate=date
     setEditing(null)
@@ -225,7 +210,7 @@ export function EditorialPage({
   }
 
   useEffect(()=>{
-    if(createSignal>previousCreateSignal.current) openCreate(view==='inventory'?null:today,view==='inventory'?undefined:account==='all'?undefined:account)
+    if(createSignal>previousCreateSignal.current) openCreate(view==='inventory'?null:today)
     previousCreateSignal.current=createSignal
   },[createSignal])
 
@@ -256,10 +241,6 @@ export function EditorialPage({
     setSearch('')
   }
 
-  function changeAccount(next:'all'|EditorialAccount){
-    setAccount(next)
-  }
-
   return <>
     <section className="todo-planner-page editorial-task-page">
       <div className="todo-planner-head editorial-planner-head">
@@ -273,15 +254,6 @@ export function EditorialPage({
       </div>
 
       {(view==='calendar' || view==='archive') && <div className="todo-toolbar editorial-task-toolbar">
-        <div className="task-filter-with-count editorial-account-filter-wrap">
-          <div className="segmented task-filter editorial-account-switch">
-            <button onClick={()=>changeAccount('all')} className={account==='all'?'active':''}>Tutti</button>
-            <button onClick={()=>changeAccount('casaro')} className={account==='casaro'?'active':''}>Casaro</button>
-            <button onClick={()=>changeAccount('autoscuola_susa')} className={account==='autoscuola_susa'?'active':''}>Autoscuola Susa</button>
-          </div>
-          <span className="task-filter-counter"><strong>{visibleCount}</strong> contenuti</span>
-        </div>
-
         <button
           className={`editorial-view-toggle ${view==='archive'?'active':''}`}
           onClick={()=>changeView(view==='archive'?'calendar':'archive')}
@@ -421,7 +393,7 @@ export function EditorialPage({
       </div> : view==='monthly'
         ? <EditorialMonthlyBoard data={data} clients={clients} actions={actions} onCreate={openCreate} onEdit={openEdit}/>
         : view==='inventory'
-          ? <EditorialInventoryBoard data={data} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={openEdit}/>
+          ? <EditorialInventoryBoard data={data} members={members} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={openEdit}/>
           : <section className="todo-completed-panel editorial-archive-tasklike">
         <div className="todo-completed-head">
           <h3>Archivio</h3>
@@ -447,93 +419,6 @@ export function EditorialPage({
       onClose={closeEditor}
     />
   </>
-}
-
-function EditorialCard({
-  item,
-  data,
-  members,
-  clients,
-  overdue=false,
-  onClick,
-  onDragStart,
-  onDragEnd,
-  onMove,
-  onDragHover,
-}:{
-  item:EditorialItem
-  data:EditorialData
-  members:TeamMember[]
-  clients:Client[]
-  overdue?:boolean
-  onClick:()=>void
-  onDragStart:(event:DragEvent<HTMLSpanElement>)=>void
-  onDragEnd:()=>void
-  onMove:(itemId:string,publishDate:string)=>Promise<void>
-  onDragHover:(publishDate:string|null)=>void
-}) {
-  const steps=data.steps.filter(step=>step.editorialItemId===item.id).sort((a,b)=>a.sortOrder-b.sortOrder)
-  const pendingPeople=[...new Set(
-    steps
-      .filter(step=>!step.done)
-      .map(step=>members.find(member=>member.id===step.ownerMemberId)?.name)
-      .filter((name): name is string=>Boolean(name))
-  )]
-
-  return <article className={`todo-task-card editorial-todo-card account-${item.account} ${item.status==='published'?'is-published':''} ${overdue?'is-overdue':''}`}>
-    <span
-      className="editorial-drag-handle"
-      draggable
-      title="Trascina per cambiare giorno"
-      aria-label="Trascina per cambiare giorno"
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      onPointerDown={(event:PointerEvent<HTMLSpanElement>)=>{
-        if(event.pointerType==='mouse') return
-        event.currentTarget.setPointerCapture(event.pointerId)
-        document.body.classList.add('editorial-touch-dragging')
-      }}
-      onPointerMove={(event:PointerEvent<HTMLSpanElement>)=>{
-        if(event.pointerType==='mouse' || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-        const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-editorial-day]') as HTMLElement | null
-        onDragHover(target?.dataset.editorialDay ?? null)
-      }}
-      onPointerUp={(event:PointerEvent<HTMLSpanElement>)=>{
-        if(event.pointerType==='mouse') return
-        const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-editorial-day]') as HTMLElement | null
-        const date=target?.dataset.editorialDay
-        if(date) void onMove(item.id,date)
-        onDragHover(null)
-        document.body.classList.remove('editorial-touch-dragging')
-        if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-      }}
-      onPointerCancel={(event:PointerEvent<HTMLSpanElement>)=>{
-        onDragHover(null)
-        document.body.classList.remove('editorial-touch-dragging')
-        if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-      }}
-    ><GripVertical size={14}/></span>
-    <button className="todo-task-content editorial-todo-content" onClick={onClick}>
-      <div className="todo-task-topline editorial-card-topline">
-        <h3>{item.title}</h3>
-        <EditorialAccountLogo account={item.account} clients={clients}/>
-      </div>
-
-      <div className="todo-task-meta editorial-todo-meta">
-        {item.platforms.map(value=><PlatformPreviewIcon key={value} platform={value}/>)}
-        {overdue
-          ? <span className="editorial-status-chip overdue">Scaduto{item.publishDate ? ` · ${new Date(`${item.publishDate}T12:00:00`).toLocaleDateString('it-IT',{day:'numeric',month:'short'}).replace('.','')}` : ''}</span>
-          : <span className={`editorial-status-chip ${statusTone(item.status)}`}>{statusLabelForItem(item.status,item.platforms)}</span>}
-      </div>
-
-
-      {pendingPeople.length>0 && <div className="editorial-team-progress">
-        {pendingPeople.map(name=><span key={name} className={`editorial-team-progress-chip ${memberToneClass(name)} pending`}>
-          <i>{name.slice(0,1).toUpperCase()}</i><b>{name}</b>
-        </span>)}
-      </div>}
-    </button>
-  </article>
 }
 
 function EditorialArchiveRow({item,clients,onClick}:{item:EditorialItem;clients:Client[];onClick:()=>void}) {
