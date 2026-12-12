@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Archive, Check, Copy, ExternalLink, Link2, Trash2, X } from 'lucide-react'
+import { Archive, CalendarDays, Check, Clock3, Copy, ExternalLink, Link2, Trash2, X } from 'lucide-react'
 import { EditorialAccountLogo, PlatformPreviewIcon } from './EditorialBrandIcons'
 import {
   editorialAccountLabel,
@@ -465,7 +465,7 @@ export function EditorialItemModal({
         </div>
 
         <textarea
-          autoFocus
+          autoFocus={!item}
           rows={2}
           className="field task-editor-title editorial-title-field-v5"
           placeholder="Titolo del contenuto"
@@ -499,17 +499,21 @@ export function EditorialItemModal({
         </div>
 
         <div className={`task-editor-grid editorial-date-grid-v5 ${draft.publishDate?'':'is-unscheduled'}`}>
-          <label className="form-field">
-            <span>Data pubblicazione (facoltativa)</span>
-            <input className="field" type="date" min={todayISO()} value={draft.publishDate} onChange={e=>setDraft({...draft,publishDate:e.target.value})}/>
+          <label className="form-field editorial-datetime-field">
+            <span>Data pubblicazione</span>
+            <div className="editorial-datetime-control">
+              <CalendarDays size={16} aria-hidden="true"/>
+              <input className="field editorial-datetime-input" type="date" min={todayISO()} value={draft.publishDate} onChange={e=>setDraft({...draft,publishDate:e.target.value})}/>
+            </div>
           </label>
-          {draft.publishDate && <label className="form-field"><span>Ora</span><input className="field" type="time" value={draft.publishTime} onChange={e=>setDraft({...draft,publishTime:e.target.value})}/></label>}
+          {draft.publishDate && <label className="form-field editorial-datetime-field">
+            <span>Orario</span>
+            <div className="editorial-datetime-control">
+              <Clock3 size={16} aria-hidden="true"/>
+              <input className="field editorial-datetime-input" type="time" value={draft.publishTime} onChange={e=>setDraft({...draft,publishTime:e.target.value})}/>
+            </div>
+          </label>}
         </div>
-        {!draft.publishDate
-          ? <p className="editorial-schedule-hint">Senza data, il contenuto resta nell'Inventario. Puoi programmarlo quando vuoi.</p>
-          : item && item.status!=='published' && item.status!=='archived'
-            ? <button type="button" className="editorial-schedule-clear" onClick={()=>setDraft(current=>({...current,publishDate:''}))}>Sposta nell'Inventario (rimuovi la data)</button>
-            : null}
 
         <label className="form-field editorial-description-field-v5">
           <span className="editorial-description-label">
