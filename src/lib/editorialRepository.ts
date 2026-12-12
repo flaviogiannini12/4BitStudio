@@ -210,7 +210,8 @@ export async function createEditorialItem(input: EditorialItemInput, members: Te
     status:'to_produce',
     assignee_id:null,
     support_member_ids:[],
-    publish_date:input.publishDate || new Date().toISOString().slice(0,10),
+    // null rappresenta un'idea nell'inventario; solo undefined mantiene il vecchio default.
+    publish_date:input.publishDate === undefined ? new Date().toISOString().slice(0,10) : (input.publishDate || null),
     publish_time:input.publishTime || '18:00',
     sort_order:input.sortOrder ?? Date.now(),
   }).select('*').single()
