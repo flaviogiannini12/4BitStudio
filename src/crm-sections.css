@@ -2232,6 +2232,10 @@ main.page-payments .economy-archive-record > b{
   }
 }
 
+/* Keep the native date and time inputs on desktop; the centred
+   presentation value is a mobile-only treatment. */
+.editorial-editor-panel-v5 .editorial-datetime-display{display:none}
+
 /* Editorial: a dedicated, discoverable mobile create action; desktop
    keeps the single universal floating button. */
 .editorial-planner-head .editorial-mobile-create{
