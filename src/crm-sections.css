@@ -2087,3 +2087,147 @@ main.page-payments .economy-archive-record > b{
   }
   .editorial-editor-panel-v5 .editorial-form-v5 .media-choice{flex-basis:calc(50% - 4px)!important;width:calc(50% - 4px)!important}
 }
+
+/* Editorial editor: consistent single-height date/time inputs, without stretched
+   iOS native controls. Input remains type=date/time for native pickers. */
+.editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-field{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  min-width:0;
+}
+.editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  width:100%;
+  height:46px;
+  padding:0 10px;
+  box-sizing:border-box;
+  background:#fff;
+  border:1px solid rgba(5,5,5,.075);
+  border-radius:13px;
+}
+.editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control>svg{
+  width:16px;
+  height:16px;
+  flex:0 0 16px;
+  color:#8f9296;
+  stroke-width:1.75;
+}
+.editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control .editorial-datetime-input{
+  display:block!important;
+  flex:1 1 auto;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:42px!important;
+  height:42px!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  outline:0;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  color:#1e1e21;
+  font-size:15px!important;
+  font-weight:550;
+  line-height:1.2;
+  letter-spacing:-.025em;
+  box-sizing:border-box;
+}
+.editorial-editor-panel-v5 .editorial-datetime-input::-webkit-date-and-time-value{
+  text-align:left;
+  min-height:1em;
+}
+.editorial-editor-panel-v5 .editorial-datetime-input::-webkit-datetime-edit{
+  padding:0;
+}
+.editorial-editor-panel-v5 .editorial-datetime-control:focus-within{
+  outline:2px solid rgba(38,99,124,.45);
+  outline-offset:1px;
+}
+@media(max-width:760px){
+  .editorial-editor-panel-v5 .editorial-form-v5 .editorial-date-grid-v5:not(.is-unscheduled){
+    display:grid!important;
+    grid-template-columns:minmax(0,1.58fr) minmax(0,1fr)!important;
+    align-items:start;
+    gap:9px!important;
+    min-width:0;
+  }
+  .editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-field{
+    width:100%;
+    max-width:100%;
+    gap:7px!important;
+  }
+  .editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control{
+    height:44px;
+    gap:6px;
+    padding:0 8px;
+    border-radius:12px;
+  }
+  .editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control>svg{
+    width:15px;
+    height:15px;
+    flex-basis:15px;
+  }
+  .editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control .editorial-datetime-input{
+    min-height:42px!important;
+    height:42px!important;
+    font-size:15px!important;
+  }
+  /* The chain-link is a properly padded, centred icon, not a squeezed spacer.
+     The external-link action stays compact even on a narrow phone. */
+  .editorial-editor-panel-v5 .editorial-inspiration-link-row{
+    display:flex!important;
+    align-items:center;
+    gap:9px!important;
+    min-width:0;
+    width:100%;
+  }
+  .editorial-editor-panel-v5 .editorial-inspiration-link-icon{
+    display:grid!important;
+    place-items:center!important;
+    flex:0 0 40px!important;
+    width:40px!important;
+    height:40px!important;
+    margin:0!important;
+    padding:0!important;
+    box-sizing:border-box;
+    border-radius:12px;
+  }
+  .editorial-editor-panel-v5 .editorial-inspiration-link-icon svg{
+    display:block;
+    width:18px;
+    height:18px;
+    stroke-width:1.9;
+  }
+  .editorial-editor-panel-v5 .editorial-inspiration-link-row .field{
+    flex:1 1 auto!important;
+    min-width:0!important;
+    width:auto!important;
+    height:42px!important;
+    min-height:42px!important;
+    padding:8px 11px!important;
+    border-radius:12px!important;
+  }
+  .editorial-editor-panel-v5 .editorial-inspiration-open{
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    grid-column:auto!important;
+    width:auto!important;
+    min-width:0!important;
+    height:42px!important;
+    min-height:42px!important;
+    padding:0 12px!important;
+    border-radius:12px!important;
+    font-size:10px!important;
+  }
+}
+@media(max-width:350px){
+  .editorial-editor-panel-v5 .editorial-form-v5 .editorial-date-grid-v5:not(.is-unscheduled){
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
