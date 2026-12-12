@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Archive, Boxes, CalendarDays, ChevronDown, LayoutGrid, List, Plus } from 'lucide-react'
 import { EditorialItemModal } from '../components/EditorialItemModal'
+import { EditorialInventoryCreateModal } from '../components/EditorialInventoryCreateModal'
 import { EditorialCard } from '../components/EditorialCard'
 import { EditorialMonthlyBoard } from '../components/EditorialMonthlyBoard'
 import { EditorialInventoryBoard } from '../components/EditorialInventoryBoard'
@@ -23,6 +24,7 @@ type EditorialEditorSession = {
   itemId?:string
   date:string|null
   account?:EditorialAccount
+  inventory?:boolean
 }
 
 function readEditorialEditorSession():EditorialEditorSession|null {
@@ -36,6 +38,7 @@ function readEditorialEditorSession():EditorialEditorSession|null {
       itemId:typeof parsed.itemId==='string' ? parsed.itemId : undefined,
       date:typeof parsed.date==='string' ? parsed.date : null,
       account:parsed.account==='casaro' || parsed.account==='autoscuola_susa' ? parsed.account : undefined,
+      inventory:parsed.inventory===true,
     }
   } catch {
     return null
@@ -102,6 +105,7 @@ export function EditorialPage({
   const [overdueMobileOpen,setOverdueMobileOpen]=useState(false)
   const [search,setSearch]=useState('')
   const [editorOpen,setEditorOpen]=useState(false)
+  const [inventoryCreate,setInventoryCreate]=useState(false)
   const previousCreateSignal=useRef(createSignal)
   const [editing,setEditing]=useState<EditorialItem|null>(null)
   const [newDate,setNewDate]=useState<string|null>(null)
@@ -148,7 +152,8 @@ export function EditorialPage({
 
     if(session.mode==='create'){
       setEditing(null)
-      setNewDate(session.date ?? today)
+      setInventoryCreate(Boolean(session.inventory))
+      setNewDate(session.inventory ? null : (session.date ?? today))
       setNewAccount(session.account)
       setEditorOpen(true)
       editorRestoreAttempted.current=true
@@ -159,6 +164,7 @@ export function EditorialPage({
       const found=data.items.find(item=>item.id===session.itemId)
       if(found){
         setEditing(found)
+        setInventoryCreate(false)
         setNewDate(found.publishDate ?? session.date)
         setEditorOpen(true)
         editorRestoreAttempted.current=true
@@ -202,11 +208,13 @@ export function EditorialPage({
   const archiveItems=useMemo(()=>[...filtered].sort((a,b)=>(b.publishedAt ?? b.archivedAt ?? b.updatedAt).localeCompare(a.publishedAt ?? a.archivedAt ?? a.updatedAt)),[filtered])
   function openCreate(date:string|null,presetAccount?:EditorialAccount){
     const targetDate=date
+    const inventory=view==='inventory' && targetDate===null
     setEditing(null)
+    setInventoryCreate(inventory)
     setNewDate(targetDate)
     setNewAccount(presetAccount)
     setEditorOpen(true)
-    writeEditorialEditorSession({mode:'create',date:targetDate,account:presetAccount})
+    writeEditorialEditorSession({mode:'create',date:targetDate,account:presetAccount,inventory})
   }
 
   useEffect(()=>{
@@ -215,6 +223,7 @@ export function EditorialPage({
   },[createSignal])
 
   function openEdit(item:EditorialItem){
+    setInventoryCreate(false)
     setEditing(item)
     setNewDate(item.publishDate)
     setNewAccount(undefined)
@@ -225,6 +234,7 @@ export function EditorialPage({
   function closeEditor(){
     clearEditorialEditorSession()
     setEditorOpen(false)
+    setInventoryCreate(false)
     setEditing(null)
     setNewAccount(undefined)
   }
@@ -406,8 +416,15 @@ export function EditorialPage({
       </section>}
     </section>
 
+    <EditorialInventoryCreateModal
+      open={editorOpen && inventoryCreate && editing===null}
+      initialAccount={newAccount}
+      clients={clients}
+      actions={actions}
+      onClose={closeEditor}
+    />
     <EditorialItemModal
-      open={editorOpen}
+      open={editorOpen && !inventoryCreate}
       item={editing}
       initialDate={newDate}
       initialAccount={newAccount}
