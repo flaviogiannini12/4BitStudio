@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
-import { Archive, CalendarDays, ChevronDown, GripVertical, LayoutGrid, List, Plus } from 'lucide-react'
+import { Archive, Boxes, CalendarDays, ChevronDown, GripVertical, LayoutGrid, List, Plus } from 'lucide-react'
 import { EditorialItemModal } from '../components/EditorialItemModal'
 import { EditorialMonthlyBoard } from '../components/EditorialMonthlyBoard'
+import { EditorialInventoryBoard } from '../components/EditorialInventoryBoard'
 import { EditorialAccountLogo, PlatformPreviewIcon } from '../components/EditorialBrandIcons'
 import {
   editorialAccountLabel,
@@ -15,7 +16,7 @@ import type { EditorialAccount, EditorialData, EditorialItem, EditorialPlatform,
 import type { Client, TeamMember } from '../types/studio'
 
 type Actions=ReturnType<typeof useEditorial>['actions']
-type View='calendar'|'monthly'|'archive'
+type View='calendar'|'monthly'|'inventory'|'archive'
 
 const EDITORIAL_EDITOR_SESSION_KEY='4bit-editorial-editor-session-v1'
 
@@ -215,7 +216,7 @@ export function EditorialPage({
     : archiveItems.length
 
   function openCreate(date:string|null,presetAccount?:EditorialAccount){
-    const targetDate=date ?? today
+    const targetDate=date
     setEditing(null)
     setNewDate(targetDate)
     setNewAccount(presetAccount)
@@ -224,7 +225,7 @@ export function EditorialPage({
   }
 
   useEffect(()=>{
-    if(createSignal>previousCreateSignal.current) openCreate(today,account==='all'?undefined:account)
+    if(createSignal>previousCreateSignal.current) openCreate(view==='inventory'?null:today,view==='inventory'?undefined:account==='all'?undefined:account)
     previousCreateSignal.current=createSignal
   },[createSignal])
 
@@ -268,9 +269,10 @@ export function EditorialPage({
       <div className="editorial-view-mode-tabs" role="group" aria-label="Vista del piano editoriale">
         <button type="button" className={view==='calendar'?'active':''} aria-pressed={view==='calendar'} onClick={()=>changeView('calendar')}><List size={15}/> Timeline</button>
         <button type="button" className={view==='monthly'?'active':''} aria-pressed={view==='monthly'} onClick={()=>changeView('monthly')}><LayoutGrid size={15}/> Vista mensile</button>
+        <button type="button" className={view==='inventory'?'active':''} aria-pressed={view==='inventory'} onClick={()=>changeView('inventory')}><Boxes size={15}/> Inventario</button>
       </div>
 
-      {view!=='monthly' && <div className="todo-toolbar editorial-task-toolbar">
+      {(view==='calendar' || view==='archive') && <div className="todo-toolbar editorial-task-toolbar">
         <div className="task-filter-with-count editorial-account-filter-wrap">
           <div className="segmented task-filter editorial-account-switch">
             <button onClick={()=>changeAccount('all')} className={account==='all'?'active':''}>Tutti</button>
@@ -416,7 +418,11 @@ export function EditorialPage({
             <span>Mostra {nextMonth}</span>
           </button>
         </div>
-      </div> : view==='monthly' ? <EditorialMonthlyBoard data={data} clients={clients} actions={actions} onCreate={openCreate} onEdit={openEdit}/> : <section className="todo-completed-panel editorial-archive-tasklike">
+      </div> : view==='monthly'
+        ? <EditorialMonthlyBoard data={data} clients={clients} actions={actions} onCreate={openCreate} onEdit={openEdit}/>
+        : view==='inventory'
+          ? <EditorialInventoryBoard data={data} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={openEdit}/>
+          : <section className="todo-completed-panel editorial-archive-tasklike">
         <div className="todo-completed-head">
           <h3>Archivio</h3>
           <span>{archiveItems.length}</span>
