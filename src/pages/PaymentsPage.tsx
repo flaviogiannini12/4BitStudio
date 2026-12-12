@@ -153,7 +153,7 @@ export function PaymentsPage({
             <button className={tab === 'statistics' ? 'active' : ''} onClick={() => setTab('statistics')}><CircleDollarSign size={14}/><span>Statistiche</span></button>
     </div>
 
-    {tab === 'income' && <section className="section-block economy-panel">
+    {tab === 'income' && <section className="section-block economy-panel economy-income-panel">
       <div className="section-heading responsive-heading">
         <div className="economy-heading-copy"><span className="economy-heading-icon positive"><CircleDollarSign size={17}/></span><div><p className="eyebrow">Entrate</p><h2>Incassi</h2></div></div>
         <button className="primary-button" onClick={() => setEditor({kind:'payment',record:null})}><Plus size={15}/> Nuovo incasso</button>
@@ -163,7 +163,7 @@ export function PaymentsPage({
         <div className={overdueTotal ? 'danger' : ''}><span>Scaduto · lordo</span><strong>{money(overdueTotal)}</strong></div>
         <div><span>Incassato mese · lordo</span><strong>{money(paidThisMonth)}</strong><small>Netto {money(paidThisMonthNet)}</small></div>
       </div>
-      <div className="list-toolbar"><p><strong>{pendingPayments.length}</strong> incassi aperti · <strong>{paidPayments.length}</strong> incassati</p></div>
+      <div className="list-toolbar"><p><strong>{pendingPayments.length}</strong> {pendingPayments.length===1?'incasso aperto':'incassi aperti'}</p></div>
       <div className="payment-list full-list">
         {visiblePayments.map(p => <article className={`payment-row tone-${p.status === 'paid' ? 'paid' : countdownTone(p.dueDate)}`} key={p.id}>
           <div className="countdown-box"><small>{p.status === 'paid' ? 'stato' : 'scadenza'}</small><strong>{p.status === 'paid' ? 'incassato' : countdownLabel(p.dueDate)}</strong></div>
@@ -184,8 +184,22 @@ export function PaymentsPage({
             <button className="icon-button tiny" title="Modifica" onClick={() => setEditor({kind:'payment',record:p})}><Pencil size={13}/></button>
           </div>
         </article>)}
-        {!visiblePayments.length && <div className="empty-inline">Nessun incasso da mostrare.</div>}
+        {!visiblePayments.length && <div className="empty-inline">Nessun incasso da riscuotere.</div>}
       </div>
+      {archivedPayments.length>0 && <div className="economy-archive">
+        <button type="button" className="economy-archive-toggle" aria-expanded={paidArchiveOpen} onClick={()=>setPaidArchiveOpen(value=>!value)}>
+          <span><CheckCircle2 size={16}/> Archivio incassi</span>
+          <span className="economy-archive-count">{archivedPayments.length}</span>
+          <ChevronDown size={16} className={paidArchiveOpen?'is-open':''}/>
+        </button>
+        {paidArchiveOpen && <div className="economy-archive-list">
+          {archivedPayments.map(p=><article className="economy-archive-record" key={p.id}>
+            <div><strong>{client(p.clientId)}</strong><small>{p.label} · Incassato {p.paidAt ? formatShortDate(p.paidAt.slice(0,10)) : '—'}</small></div>
+            <b>{money(invoiceGross(p.amount,p.invoiced))}</b>
+            <button type="button" className="icon-button tiny" title="Modifica incasso" aria-label={`Modifica incasso di ${client(p.clientId)}`} onClick={()=>setEditor({kind:'payment',record:p})}><Pencil size={14}/></button>
+          </article>)}
+        </div>}
+      </div>}
     </section>}
 
     {tab === 'compensations' && <section className="section-block economy-panel">
@@ -278,10 +292,23 @@ export function PaymentsPage({
             </div>
           </article>
         })}
-        {!visibleDebts.length && <div className="economy-empty-state"><Landmark size={22}/><strong>Nessun debito registrato</strong><span>Quando avrai una somma da restituire, comparirà qui.</span></div>}
+        {!visibleDebts.length && <div className="economy-empty-state"><Landmark size={22}/><strong>Nessun debito aperto</strong><span>I debiti restituiti sono conservati nell'archivio.</span></div>}
       </div>
+      {archivedDebts.length>0 && <div className="economy-archive">
+        <button type="button" className="economy-archive-toggle" aria-expanded={debtArchiveOpen} onClick={()=>setDebtArchiveOpen(value=>!value)}>
+          <span><Landmark size={16}/> Archivio debiti saldati</span>
+          <span className="economy-archive-count">{archivedDebts.length}</span>
+          <ChevronDown size={16} className={debtArchiveOpen?'is-open':''}/>
+        </button>
+        {debtArchiveOpen && <div className="economy-archive-list">
+          {archivedDebts.map(d=><article className="economy-archive-record" key={d.id}>
+            <div><strong>{d.creditor}</strong><small>{d.description || 'Debito / rimborso'} · Restituito {d.paidAt ? formatShortDate(d.paidAt.slice(0,10)) : '—'}</small></div>
+            <b>{money(d.amount)}</b>
+            <button type="button" className="icon-button tiny" title="Modifica debito" aria-label={`Modifica debito verso ${d.creditor}`} onClick={()=>setEditor({kind:'debt',record:d})}><Pencil size={14}/></button>
+          </article>)}
+        </div>}
+      </div>}
       </section>
-
 
       <section className="section-block economy-panel economy-movements-panel">
         <div className="section-heading responsive-heading"><div><p className="eyebrow">Cassa</p><h2>Movimenti</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'ledger',record:null})}><Plus size={14}/> Movimento</button></div>
