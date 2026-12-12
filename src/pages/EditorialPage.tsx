@@ -255,6 +255,7 @@ export function EditorialPage({
     <section className="todo-planner-page editorial-task-page">
       <div className="todo-planner-head editorial-planner-head">
         <div><h2>Calendario editoriale</h2></div>
+        <button type="button" className="editorial-mobile-create" title="Aggiungi post" aria-label="Aggiungi post" onClick={()=>openCreate(view==='inventory'?null:today)}><Plus size={20}/></button>
       </div>
 
       <div className="editorial-view-mode-tabs" role="group" aria-label="Vista del piano editoriale">
