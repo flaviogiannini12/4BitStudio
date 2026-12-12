@@ -87,7 +87,7 @@ export default function App() {
         {page === 'team' && <TeamPage data={studio.data} actions={studio.actions} onNew={() => setCreateKind('member')}/>} 
       </>}
     </main>
-    <button className="global-floating-create" type="button" title="Nuova attività" aria-label="Nuova attività" onClick={createFromFloating}><Plus size={23}/></button>
+    <button className={`global-floating-create ${page==='editorial'?'editorial-global-create':''}`} type="button" title="Nuova attività" aria-label="Nuova attività" onClick={createFromFloating}><Plus size={23}/></button>
     {createKind && <QuickCreateModal data={studio.data} actions={studio.actions} initialKind={createKind} onClose={() => setCreateKind(null)}/>} 
   </>
 }
