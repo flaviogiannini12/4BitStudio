@@ -2231,3 +2231,107 @@ main.page-payments .economy-archive-record > b{
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
+
+/* Editorial: a dedicated, discoverable mobile create action; desktop
+   keeps the single universal floating button. */
+.editorial-planner-head .editorial-mobile-create{
+  display:none;
+}
+@media(max-width:760px){
+  main.page-editorial .editorial-planner-head{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 44px!important;
+    align-items:center!important;
+    gap:10px!important;
+    min-width:0;
+  }
+  main.page-editorial .editorial-planner-head>div{
+    min-width:0;
+    overflow:hidden;
+  }
+  main.page-editorial .editorial-planner-head .editorial-mobile-create{
+    display:grid!important;
+    place-items:center;
+    width:44px;
+    min-width:44px;
+    height:44px;
+    padding:0;
+    border:0;
+    border-radius:14px;
+    background:#09090b;
+    color:#fff;
+    box-shadow:0 6px 16px rgba(0,0,0,.13);
+    cursor:pointer;
+  }
+  main.page-editorial .editorial-mobile-create svg{
+    display:block;
+    width:20px;
+    height:20px;
+    stroke-width:2;
+  }
+  main.page-editorial .editorial-mobile-create:focus-visible{
+    outline:2px solid #477fac;
+    outline-offset:3px;
+  }
+  /* Only Editorial has its own add button on mobile: no double +. */
+  .global-floating-create.editorial-global-create{
+    display:none!important;
+  }
+
+  /* iOS WebKit renders native date/time text against the top of its input.
+     Keep the native picker as a full-area transparent interaction target;
+     align the displayed local value and the icon together instead. */
+  .editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control{
+    position:relative!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:9px!important;
+    height:46px!important;
+    min-height:46px!important;
+    padding:0 11px!important;
+    overflow:hidden;
+    box-sizing:border-box!important;
+  }
+  .editorial-editor-panel-v5 .editorial-date-grid-v5 .editorial-datetime-control>svg{
+    flex:0 0 16px!important;
+    width:16px!important;
+    height:16px!important;
+    align-self:center;
+  }
+  .editorial-editor-panel-v5 .editorial-datetime-display{
+    display:flex;
+    flex:1 1 auto;
+    align-items:center;
+    justify-content:flex-start;
+    min-width:0;
+    height:100%;
+    padding:0;
+    line-height:1.15;
+    font-size:15px;
+    font-weight:550;
+    color:#1e1e21;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .editorial-editor-panel-v5 .editorial-datetime-control .editorial-datetime-input{
+    position:absolute!important;
+    inset:0!important;
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    height:100%!important;
+    max-height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    opacity:0!important;
+    cursor:pointer;
+    pointer-events:auto;
+    z-index:1;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+}
