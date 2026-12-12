@@ -22,7 +22,7 @@ import { SalaryTrend } from '../components/SalaryTrend'
 import { StatsPage } from './StatsPage'
 
 type Actions = ReturnType<typeof useStudio>['actions']
-type Tab = 'income' | 'compensations' | 'recurrences' | 'movements' | 'debts' | 'statistics'
+type Tab = 'income' | 'compensations' | 'recurrences' | 'movements' | 'statistics'
 type MobileTab = 'statistics' | 'upcoming'
 type EditorKind = 'payment' | 'recurrence' | 'ledger' | 'deadline' | 'compensation' | 'debt'
 
@@ -51,6 +51,8 @@ export function PaymentsPage({
   const [mobileTab,setMobileTab] = useState<MobileTab>('statistics')
   const [editor,setEditor] = useState<{kind:EditorKind;record:any} | null>(null)
   const [expandedCompensationMember,setExpandedCompensationMember] = useState<string | null>(null)
+  const [paidArchiveOpen,setPaidArchiveOpen] = useState(false)
+  const [debtArchiveOpen,setDebtArchiveOpen] = useState(false)
 
   const today = todayISO()
   const currentMonth = monthKey(new Date())
@@ -84,20 +86,10 @@ export function PaymentsPage({
   const openDebts = debts.filter(d => d.status === 'open')
   const openDebtsTotal = openDebts.reduce((sum,d) => sum+d.amount,0)
 
-  const visiblePayments = [...payments]
-    .sort((a,b) => {
-      if(a.status !== b.status) return a.status === 'pending' ? -1 : 1
-      const aDate=a.status === 'paid' ? (a.paidAt?.slice(0,10) ?? a.dueDate) : a.dueDate
-      const bDate=b.status === 'paid' ? (b.paidAt?.slice(0,10) ?? b.dueDate) : b.dueDate
-      return a.status === 'paid' ? bDate.localeCompare(aDate) : aDate.localeCompare(bDate)
-    })
-  const visibleDebts = [...debts]
-    .sort((a,b) => {
-      if (a.status !== b.status) return a.status === 'open' ? -1 : 1
-      const aDate=a.status === 'paid' ? (a.paidAt?.slice(0,10) ?? a.dueDate ?? '') : (a.dueDate ?? '9999-12-31')
-      const bDate=b.status === 'paid' ? (b.paidAt?.slice(0,10) ?? b.dueDate ?? '') : (b.dueDate ?? '9999-12-31')
-      return a.status === 'paid' ? bDate.localeCompare(aDate) : aDate.localeCompare(bDate)
-    })
+  const visiblePayments = [...pendingPayments].sort((a,b)=>a.dueDate.localeCompare(b.dueDate))
+  const archivedPayments = [...paidPayments].sort((a,b)=>(b.paidAt?.slice(0,10) ?? b.dueDate).localeCompare(a.paidAt?.slice(0,10) ?? a.dueDate))
+  const visibleDebts = [...openDebts].sort((a,b)=>(a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31'))
+  const archivedDebts = debts.filter(d=>d.status==='paid').sort((a,b)=>(b.paidAt?.slice(0,10) ?? b.dueDate ?? '').localeCompare(a.paidAt?.slice(0,10) ?? a.dueDate ?? ''))
   const movements = [...ledgerEntries].sort((a,b) => (b.entryDate ?? '').localeCompare(a.entryDate ?? ''))
   const sortedCompensations = compensations.filter(c => statusIsPaid(c.status)).sort((a,b) => {
     const aDate = a.entryDate ?? a.paidAt?.slice(0,10) ?? ''
@@ -157,9 +149,8 @@ export function PaymentsPage({
       <button className={tab === 'income' ? 'active' : ''} onClick={() => setTab('income')}><CircleDollarSign size={14}/><span>Incassi</span></button>
       <button className={tab === 'compensations' ? 'active' : ''} onClick={() => setTab('compensations')}><WalletCards size={14}/><span>Stipendi</span></button>
       <button className={tab === 'recurrences' ? 'active' : ''} onClick={() => setTab('recurrences')}><Repeat2 size={14}/><span>Ricorrenze</span></button>
-      <button className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}><CircleDollarSign size={14}/><span>Movimenti</span></button>
-      <button className={tab === 'debts' ? 'active' : ''} onClick={() => setTab('debts')}><Landmark size={14}/><span>Debiti</span></button>
-      <button className={tab === 'statistics' ? 'active' : ''} onClick={() => setTab('statistics')}><CircleDollarSign size={14}/><span>Statistiche</span></button>
+      <button className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}><Landmark size={14}/><span>Debiti e movimenti</span></button>
+            <button className={tab === 'statistics' ? 'active' : ''} onClick={() => setTab('statistics')}><CircleDollarSign size={14}/><span>Statistiche</span></button>
     </div>
 
     {tab === 'income' && <section className="section-block economy-panel">
@@ -249,7 +240,21 @@ export function PaymentsPage({
       </div>
     </section>}
 
-    {tab === 'debts' && <section className="section-block economy-panel">
+    {tab === 'recurrences' && <section className="section-block economy-panel">
+        <div className="section-heading responsive-heading"><div><p className="eyebrow">Entrate ricorrenti</p><h2>Ricorrenze</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'recurrence',record:null})}><Repeat2 size={14}/> Aggiungi</button></div>
+        <div className="recurrence-grid">
+          {recurrences.map(r => <article className={`recurrence-card ${r.active ? '' : 'inactive'}`} key={r.id}>
+            <div className="recurrence-icon"><CalendarClock size={20}/></div>
+            <div className="recurrence-head"><div><p>{client(r.clientId)}</p><h3>{r.label}</h3>{r.invoiced && <span className="invoice-chip">✓ Fatturato</span>}</div><div className="recurrence-head-amount"><small>{r.invoiced ? 'Lordo fattura' : 'Importo'}</small><strong>{money(invoiceGross(r.amount,r.invoiced))}</strong>{r.invoiced && <span>Netto {money(invoiceNet(r.amount,true))}</span>}</div></div>
+            {r.invoiced && <div className="recurrence-tax-line"><span>Base {money(r.amount)}</span><span>4% +{money(invoiceContribution(r.amount))}</span><span>Bollo +{money(2)}</span></div>}
+            <div className="recurrence-data"><div><small>Frequenza</small><strong>{r.intervalMonths === 1 ? 'Mensile' : r.intervalMonths === 3 ? 'Trimestrale' : r.intervalMonths === 6 ? 'Semestrale' : r.intervalMonths === 12 ? 'Annuale' : `Ogni ${r.intervalMonths} mesi`}</strong></div><div><small>Prossima</small><strong>{countdownLabel(r.nextDueDate)}</strong></div></div>
+            <div className="card-actions"><button className="secondary-button" onClick={() => void actions.updateRecurrence(r.id,{active:!r.active})}>{r.active ? <><PauseCircle size={14}/> Pausa</> : <><PlayCircle size={14}/> Riattiva</>}</button><button className="icon-button tiny" onClick={() => setEditor({kind:'recurrence',record:r})}><Pencil size={13}/></button></div>
+          </article>)}
+        </div>
+      </section>}
+
+    {tab === 'movements' && <div className="economy-operations-stack economy-debts-movements">
+      <section className="section-block economy-panel economy-debts-panel">
       <div className="section-heading responsive-heading">
         <div className="economy-heading-copy"><span className="economy-heading-icon debt"><Landmark size={17}/></span><div><p className="eyebrow">Soldi da restituire</p><h2>Debiti</h2></div></div>
         <button className="primary-button" onClick={() => setEditor({kind:'debt',record:null})}><Plus size={15}/> Nuovo debito</button>
@@ -275,22 +280,10 @@ export function PaymentsPage({
         })}
         {!visibleDebts.length && <div className="economy-empty-state"><Landmark size={22}/><strong>Nessun debito registrato</strong><span>Quando avrai una somma da restituire, comparirà qui.</span></div>}
       </div>
-    </section>}
+      </section>
 
-    {tab === 'recurrences' && <section className="section-block economy-panel">
-        <div className="section-heading responsive-heading"><div><p className="eyebrow">Entrate ricorrenti</p><h2>Ricorrenze</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'recurrence',record:null})}><Repeat2 size={14}/> Aggiungi</button></div>
-        <div className="recurrence-grid">
-          {recurrences.map(r => <article className={`recurrence-card ${r.active ? '' : 'inactive'}`} key={r.id}>
-            <div className="recurrence-icon"><CalendarClock size={20}/></div>
-            <div className="recurrence-head"><div><p>{client(r.clientId)}</p><h3>{r.label}</h3>{r.invoiced && <span className="invoice-chip">✓ Fatturato</span>}</div><div className="recurrence-head-amount"><small>{r.invoiced ? 'Lordo fattura' : 'Importo'}</small><strong>{money(invoiceGross(r.amount,r.invoiced))}</strong>{r.invoiced && <span>Netto {money(invoiceNet(r.amount,true))}</span>}</div></div>
-            {r.invoiced && <div className="recurrence-tax-line"><span>Base {money(r.amount)}</span><span>4% +{money(invoiceContribution(r.amount))}</span><span>Bollo +{money(2)}</span></div>}
-            <div className="recurrence-data"><div><small>Frequenza</small><strong>{r.intervalMonths === 1 ? 'Mensile' : r.intervalMonths === 3 ? 'Trimestrale' : r.intervalMonths === 6 ? 'Semestrale' : r.intervalMonths === 12 ? 'Annuale' : `Ogni ${r.intervalMonths} mesi`}</strong></div><div><small>Prossima</small><strong>{countdownLabel(r.nextDueDate)}</strong></div></div>
-            <div className="card-actions"><button className="secondary-button" onClick={() => void actions.updateRecurrence(r.id,{active:!r.active})}>{r.active ? <><PauseCircle size={14}/> Pausa</> : <><PlayCircle size={14}/> Riattiva</>}</button><button className="icon-button tiny" onClick={() => setEditor({kind:'recurrence',record:r})}><Pencil size={13}/></button></div>
-          </article>)}
-        </div>
-      </section>}
 
-    {tab === 'movements' && <section className="section-block economy-panel">
+      <section className="section-block economy-panel economy-movements-panel">
         <div className="section-heading responsive-heading"><div><p className="eyebrow">Cassa</p><h2>Movimenti</h2></div><button className="secondary-button" onClick={() => setEditor({kind:'ledger',record:null})}><Plus size={14}/> Movimento</button></div>
         <div className="ledger-summary ledger-summary-single">
           <div><small>Entrate incassate</small><strong>{money(ledgerEntries.filter(x => x.direction === 'income' && x.status === 'Incassato').reduce((s,x) => s+x.amount,0))}</strong></div>
@@ -325,7 +318,10 @@ export function PaymentsPage({
             </button>
           })}
         </div>
-      </section>}
+      </section>
+
+
+    </div>}
 
     {tab === 'statistics' && <StatsPage data={data} mode="financial"/>}
 
