@@ -22,28 +22,6 @@
   align-items:center;
   gap:10px;
 }
-.editorial-inventory-brand-label{
-  flex:1;
-  min-width:0;
-  font-size:12px;
-  font-weight:710;
-  line-height:1.25;
-  letter-spacing:-.025em;
-  color:#54575d;
-}
-.editorial-inventory-count{
-  display:grid;
-  place-items:center;
-  flex:0 0 auto;
-  min-width:24px;
-  height:24px;
-  border-radius:999px;
-  padding:0 7px;
-  background:rgba(5,5,5,.045);
-  color:#7a7d82;
-  font-size:11px;
-  font-weight:750;
-}
 .editorial-inventory-list{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -82,7 +60,6 @@
     grid-template-columns:minmax(0,1fr)!important;
   }
   .editorial-inventory-column{min-height:110px}
-  .editorial-inventory-brand-label{font-size:11px}
 }
 
 /* Three tabs must fit the iPhone viewport, without sideways dragging. */
