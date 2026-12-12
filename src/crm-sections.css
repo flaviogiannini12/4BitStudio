@@ -537,8 +537,6 @@
 }
 
 @media(max-width:760px){
-  /* The mobile timeline is a reading list; content creation stays in the detailed editor / monthly calendar. */
-  .page-editorial .editorial-day-tasklike .editorial-column-add{display:none!important}
   .page-clients .clients-page-stack > .page-section .section-heading .eyebrow{display:none!important}
 }
 
@@ -2236,48 +2234,12 @@ main.page-payments .economy-archive-record > b{
    presentation value is a mobile-only treatment. */
 .editorial-editor-panel-v5 .editorial-datetime-display{display:none}
 
-/* Editorial: a dedicated, discoverable mobile create action; desktop
-   keeps the single universal floating button. */
-.editorial-planner-head .editorial-mobile-create{
-  display:none;
-}
+/* On mobile, use only the existing per-day + inside each editorial column,
+   just as on desktop. Keep the universal floating + hidden for this section. */
 @media(max-width:760px){
   main.page-editorial .editorial-planner-head{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) 44px!important;
-    align-items:center!important;
-    gap:10px!important;
-    min-width:0;
+    grid-template-columns:minmax(0,1fr)!important;
   }
-  main.page-editorial .editorial-planner-head>div{
-    min-width:0;
-    overflow:hidden;
-  }
-  main.page-editorial .editorial-planner-head .editorial-mobile-create{
-    display:grid!important;
-    place-items:center;
-    width:44px;
-    min-width:44px;
-    height:44px;
-    padding:0;
-    border:0;
-    border-radius:14px;
-    background:#09090b;
-    color:#fff;
-    box-shadow:0 6px 16px rgba(0,0,0,.13);
-    cursor:pointer;
-  }
-  main.page-editorial .editorial-mobile-create svg{
-    display:block;
-    width:20px;
-    height:20px;
-    stroke-width:2;
-  }
-  main.page-editorial .editorial-mobile-create:focus-visible{
-    outline:2px solid #477fac;
-    outline-offset:3px;
-  }
-  /* Only Editorial has its own add button on mobile: no double +. */
   .global-floating-create.editorial-global-create{
     display:none!important;
   }
