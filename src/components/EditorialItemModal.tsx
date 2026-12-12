@@ -50,7 +50,7 @@ function readEditorialDraft(key=EDITORIAL_DRAFT_KEY): EditorialDraft | null {
       description:typeof parsed.description==='string' ? parsed.description : '',
       inspirationUrl:typeof parsed.inspirationUrl==='string' ? parsed.inspirationUrl : '',
       definitiveUrl:typeof parsed.definitiveUrl==='string' ? parsed.definitiveUrl : '',
-      publishDate:typeof parsed.publishDate==='string' && parsed.publishDate ? parsed.publishDate : todayISO(),
+      publishDate:typeof parsed.publishDate==='string' ? parsed.publishDate : todayISO(),
       publishTime:typeof parsed.publishTime==='string' && parsed.publishTime ? parsed.publishTime : '18:00',
     }
   } catch {
@@ -119,7 +119,7 @@ export function EditorialItemModal({
     description:item?.description ?? '',
     inspirationUrl:item?.inspirationUrl ?? '',
     definitiveUrl:item?.definitiveUrl ?? '',
-    publishDate:item?.publishDate ?? initialDate ?? todayISO(),
+    publishDate:item ? (item.publishDate ?? '') : (initialDate ?? ''),
     publishTime:item?.publishTime ?? '18:00',
   }),[item,initialDate,initialAccount])
 
@@ -143,7 +143,9 @@ export function EditorialItemModal({
     const saved=readEditorialDraft(storageKey)
     const next=saved
       ? (!item && initialAccount ? {...saved,accounts:[initialAccount]} : saved)
-      : initial
+      : {...initial}
+    // La scelta del calendario prevale sulla bozza: in Inventario non assegniamo automaticamente oggi.
+    if(!item) next.publishDate=initialDate ?? ''
     // Le bozze di nuovi contenuti possono provenire da una sessione precedente.
     // Casaro non dispone di un profilo YouTube: escludilo senza alterare i contenuti storici.
     if(!item && next.accounts.includes('casaro') && next.platforms.includes('youtube')) {
@@ -179,7 +181,7 @@ export function EditorialItemModal({
         description:draft.description.trim(),
         inspirationUrl:draft.inspirationUrl.trim(),
         definitiveUrl:draft.definitiveUrl.trim(),
-        publishDate:draft.publishDate || todayISO(),
+        publishDate:draft.publishDate || null,
         publishTime:draft.publishTime || '18:00',
         account:draft.accounts[0],
       }
@@ -339,7 +341,7 @@ export function EditorialItemModal({
       description:draft.description.trim(),
       inspirationUrl:draft.inspirationUrl.trim(),
       definitiveUrl:draft.definitiveUrl.trim(),
-      publishDate:draft.publishDate || todayISO(),
+      publishDate:draft.publishDate || null,
       publishTime:draft.publishTime || '18:00',
       account:draft.accounts[0],
     }
@@ -385,7 +387,7 @@ export function EditorialItemModal({
         description:draft.description.trim(),
         inspirationUrl:draft.inspirationUrl.trim(),
         definitiveUrl:draft.definitiveUrl.trim(),
-        publishDate:draft.publishDate || todayISO(),
+        publishDate:draft.publishDate || null,
         publishTime:draft.publishTime || '18:00',
       }
 
@@ -496,10 +498,18 @@ export function EditorialItemModal({
           {hasWhatsapp && <small>WhatsApp usa foto/visual: i video sono esclusi.</small>}
         </div>
 
-        <div className="task-editor-grid editorial-date-grid-v5">
-          <label className="form-field"><span>Data pubblicazione</span><input className="field" type="date" min={todayISO()} value={draft.publishDate} onChange={e=>setDraft({...draft,publishDate:e.target.value})}/></label>
-          <label className="form-field"><span>Ora</span><input className="field" type="time" value={draft.publishTime} onChange={e=>setDraft({...draft,publishTime:e.target.value})}/></label>
+        <div className={`task-editor-grid editorial-date-grid-v5 ${draft.publishDate?'':'is-unscheduled'}`}>
+          <label className="form-field">
+            <span>Data pubblicazione (facoltativa)</span>
+            <input className="field" type="date" min={todayISO()} value={draft.publishDate} onChange={e=>setDraft({...draft,publishDate:e.target.value})}/>
+          </label>
+          {draft.publishDate && <label className="form-field"><span>Ora</span><input className="field" type="time" value={draft.publishTime} onChange={e=>setDraft({...draft,publishTime:e.target.value})}/></label>}
         </div>
+        {!draft.publishDate
+          ? <p className="editorial-schedule-hint">Senza data, il contenuto resta nell'Inventario. Puoi programmarlo quando vuoi.</p>
+          : item && item.status!=='published' && item.status!=='archived'
+            ? <button type="button" className="editorial-schedule-clear" onClick={()=>setDraft(current=>({...current,publishDate:''}))}>Sposta nell'Inventario (rimuovi la data)</button>
+            : null}
 
         <label className="form-field editorial-description-field-v5">
           <span className="editorial-description-label">
