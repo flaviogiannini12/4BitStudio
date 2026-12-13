@@ -47,7 +47,7 @@ export function EditorialCard({
   )]
 
   return <article className={`todo-task-card editorial-todo-card account-${item.account} ${item.status==='published'?'is-published':''} ${overdue?'is-overdue':''} ${!allowDrag?'inventory-card':''}`}>
-    {allowDrag && <span
+    {allowDrag && item.status!=='published' && <span
       className="editorial-drag-handle"
       draggable
       title="Trascina per cambiare giorno"

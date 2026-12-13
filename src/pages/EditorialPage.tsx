@@ -242,7 +242,7 @@ export function EditorialPage({
   async function moveEditorialItem(itemId:string,publishDate:string){
     setDragOverDate(null)
     const item=data.items.find(candidate=>candidate.id===itemId)
-    if(!item || item.publishDate===publishDate) return
+    if(!item || item.status==='published' || item.publishDate===publishDate) return
     await actions.updateItem(itemId,{publishDate,sortOrder:Date.now()})
   }
 
