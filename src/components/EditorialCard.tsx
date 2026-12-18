@@ -103,7 +103,7 @@ export function EditorialCardContent({item,data,members,clients,overdue=false,in
 
       <div className="todo-task-meta editorial-todo-meta">
         {inventory
-          ? <span className={`editorial-inventory-media-chip media-${item.mediaKind}`}>{item.mediaKind==='video'?'Video':'Foto'}</span>
+          ? (item.mediaKind==='photo' && <span className="editorial-inventory-media-chip media-photo">Foto</span>)
           : item.platforms.map(value=><PlatformPreviewIcon key={value} platform={value}/>)}
         {overdue
           ? <span className="editorial-status-chip overdue">Scaduto{item.publishDate ? ` · ${new Date(`${item.publishDate}T12:00:00`).toLocaleDateString('it-IT',{day:'numeric',month:'short'}).replace('.','')}` : ''}</span>
