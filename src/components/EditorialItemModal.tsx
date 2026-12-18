@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Archive, CalendarDays, Check, Clock3, Copy, ExternalLink, Link2, Trash2, X } from 'lucide-react'
+import { Archive, Boxes, CalendarDays, Check, Clock3, Copy, ExternalLink, Link2, Trash2, X } from 'lucide-react'
 import { EditorialAccountLogo, PlatformPreviewIcon } from './EditorialBrandIcons'
 import {
   editorialAccountLabel,
@@ -124,6 +124,11 @@ export function EditorialItemModal({
   }),[item,initialDate,initialAccount])
 
   const [draft,setDraft]=useState(initial)
+  const [inventoryOpen,setInventoryOpen]=useState(false)
+  const picker=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(inventoryOpen) picker.current?.scrollIntoView({block:'nearest'})
+  },[inventoryOpen])
   const [saving,setSaving]=useState(false)
   const [localError,setLocalError]=useState<string|null>(null)
   const [descriptionCopied,setDescriptionCopied]=useState(false)
@@ -140,6 +145,7 @@ export function EditorialItemModal({
 
   useEffect(()=>{
     if(!open) return
+    setInventoryOpen(false)
     const saved=readEditorialDraft(storageKey)
     const next=saved
       ? (!item && initialAccount ? {...saved,accounts:[initialAccount]} : saved)
@@ -368,8 +374,28 @@ export function EditorialItemModal({
     onClose()
   }
 
+  const stock=item?[]:data.items.filter(row=>!row.publishDate && row.status!=='published' && row.status!=='archived' && draft.accounts.includes(row.account))
+    .sort((a,b)=>a.sortOrder-b.sortOrder || b.updatedAt.localeCompare(a.updatedAt))
+  const validDay=draft.publishDate>=todayISO()
+  async function schedule(row:EditorialItem){
+    if(saving || !validDay || item) return
+    setSaving(true)
+    setLocalError(null)
+    try{
+      const publishTime=draft.publishTime || '18:00'
+      await actions.scheduleInventory(row,draft.publishDate,publishTime)
+      const key=EDITORIAL_EDIT_DRAFT_PREFIX+row.id
+      const saved=readEditorialDraft(key)
+      if(saved) writeEditorialDraft({...saved,publishDate:draft.publishDate,publishTime},key)
+      onClose()
+    }catch{
+      setLocalError('Programmazione non riuscita. Controlla se il contenuto è ancora disponibile.')
+    }finally{setSaving(false)}
+  }
+
   async function submit(event:FormEvent) {
     event.preventDefault()
+    if(saving) return
     if(!draft.title.trim() || !draft.platforms.length || !draft.accounts.length) return
 
     if(item){
@@ -593,14 +619,28 @@ export function EditorialItemModal({
         </section>}
 
         {currentStatus==='published' && <div className="editorial-archive-notice"><Archive size={16}/><span>Contenuto pubblicato: è già nello storico.</span></div>}
+        {!item && inventoryOpen && <div ref={picker} id="inventory-picker" style={{display:'grid',gap:9,padding:'6px 0'}}>
+          <strong style={{fontSize:13}}>{validDay ? 'Seleziona per programmare il '+draft.publishDate.split('-').reverse().join('/')+' alle '+(draft.publishTime||'18:00') : 'Scegli una data valida sopra'}</strong>
+          {!stock.length && <span style={{fontSize:13}}>Nessun contenuto in inventario per il profilo selezionato.</span>}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxHeight:240,overflowY:'auto'}}>
+            {stock.map(row=><button type="button" key={row.id} disabled={saving || !validDay} onClick={()=>void schedule(row)}
+              style={{display:'grid',gap:8,alignContent:'space-between',textAlign:'left',padding:12,borderRadius:15,background:'#fff',border:'1px solid #0001',opacity:validDay?1:.55}}>
+              <strong style={{fontSize:13,overflowWrap:'anywhere'}}>{row.title}</strong>
+              <span style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <span className={'editorial-inventory-media-chip media-'+row.mediaKind}>{row.mediaKind==='video'?'Video':'Foto'}</span>
+                <EditorialAccountLogo account={row.account} clients={clients}/>
+              </span>
+            </button>)}
+          </div>
+        </div>}
         {localError && <div className="editorial-error">{localError}</div>}
       </div>
 
-      <div className="task-editor-actions editorial-editor-actions-v5">
-        {item ? <button type="button" className="danger-button" disabled={saving} onClick={()=>void removeItem()}><Trash2 size={15}/> Elimina</button> : <span/>}
+      <div className="task-editor-actions editorial-editor-actions-v5" style={{flexWrap:'wrap'}}>
+        {item ? <button type="button" className="danger-button" disabled={saving} onClick={()=>void removeItem()}><Trash2 size={15}/> Elimina</button> : <button type="button" disabled={saving} aria-expanded={inventoryOpen} aria-controls="inventory-picker" onClick={()=>setInventoryOpen(value=>!value)} style={{display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:700,padding:'10px 0',color:'#343438'}}><Boxes size={15}/> Inventario</button>}
         <div>
           <button type="button" className="secondary-button" onClick={()=>void closeEditor()} disabled={saving}>Chiudi</button>
-          {!item && <button className="primary-button" disabled={saving || !draft.title.trim() || !draft.platforms.length}>{saving ? 'Creazione…' : 'Aggiungi'}</button>}
+          {!item && <button className="primary-button" disabled={saving || !draft.title.trim() || !draft.platforms.length}>{saving ? 'Salvataggio…' : 'Aggiungi'}</button>}
         </div>
       </div>
     </form>

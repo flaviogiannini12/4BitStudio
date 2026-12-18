@@ -109,6 +109,15 @@ export function useEditorial(user: User | null, members: TeamMember[]) {
         return item
       })
     },
+    async scheduleInventory(row:EditorialItem,publishDate:string,publishTime:string){
+      if(!supabase || !publishDate) throw new Error('Data o connessione non disponibile')
+      const {error}=await supabase.from('editorial_items')
+        .update({publish_date:publishDate,publish_time:publishTime,sort_order:Date.now()})
+        .eq('id',row.id).eq('account',row.account).is('publish_date',null)
+        .not('status','in','(published,archived)').select('id').single()
+      await reload(true)
+      if(error) throw error
+    },
     async reorderInventory(account:EditorialAccount,ids:string[]) {
       return protect(async()=>{
         const items=data.items.filter(item=>item.account===account && !item.publishDate && item.status!=='published' && item.status!=='archived')
