@@ -38,14 +38,6 @@ export function EditorialCard({
   onMove?:(itemId:string,publishDate:string)=>Promise<void>
   onDragHover?:(publishDate:string|null)=>void
 }) {
-  const steps=data.steps.filter(step=>step.editorialItemId===item.id).sort((a,b)=>a.sortOrder-b.sortOrder)
-  const pendingPeople=[...new Set(
-    steps
-      .filter(step=>!step.done)
-      .map(step=>members.find(member=>member.id===step.ownerMemberId)?.name)
-      .filter((name): name is string=>Boolean(name))
-  )]
-
   return <article className={`todo-task-card editorial-todo-card account-${item.account} ${item.status==='published'?'is-published':''} ${overdue?'is-overdue':''} ${!allowDrag?'inventory-card':''}`}>
     {allowDrag && item.status!=='published' && <span
       className="editorial-drag-handle"
@@ -79,14 +71,40 @@ export function EditorialCard({
         if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
       }}
     ><GripVertical size={14}/></span>}
-    <button className="todo-task-content editorial-todo-content" onClick={onClick}>
+    <EditorialCardContent item={item} data={data} members={members} clients={clients} overdue={overdue} onClick={onClick}/>
+  </article>
+}
+
+
+// The calendar and inventory share the title, status and pending assignee chips.
+export function EditorialCardContent({item,data,members,clients,overdue=false,inventory=false,disabled=false,onClick}:{
+  item:EditorialItem
+  data:EditorialData
+  members:TeamMember[]
+  clients:Client[]
+  overdue?:boolean
+  inventory?:boolean
+  disabled?:boolean
+  onClick:()=>void
+}) {
+  const steps=data.steps.filter(step=>step.editorialItemId===item.id).sort((a,b)=>a.sortOrder-b.sortOrder)
+  const pendingPeople=[...new Set(
+    steps
+      .filter(step=>!step.done)
+      .map(step=>members.find(member=>member.id===step.ownerMemberId)?.name)
+      .filter((name): name is string=>Boolean(name))
+  )]
+
+  return <button type="button" className="todo-task-content editorial-todo-content" onClick={onClick} disabled={disabled}>
       <div className="todo-task-topline editorial-card-topline">
-        <h3>{item.title}</h3>
+        <h3 title={inventory?item.title:undefined}>{item.title}</h3>
         <EditorialAccountLogo account={item.account} clients={clients}/>
       </div>
 
       <div className="todo-task-meta editorial-todo-meta">
-        {item.platforms.map(value=><PlatformPreviewIcon key={value} platform={value}/>)}
+        {inventory
+          ? <span className={`editorial-inventory-media-chip media-${item.mediaKind}`}>{item.mediaKind==='video'?'Video':'Foto'}</span>
+          : item.platforms.map(value=><PlatformPreviewIcon key={value} platform={value}/>)}
         {overdue
           ? <span className="editorial-status-chip overdue">Scaduto{item.publishDate ? ` · ${new Date(`${item.publishDate}T12:00:00`).toLocaleDateString('it-IT',{day:'numeric',month:'short'}).replace('.','')}` : ''}</span>
           : <span className={`editorial-status-chip ${statusTone(item.status)}`}>{statusLabelForItem(item.status,item.platforms)}</span>}
@@ -99,5 +117,4 @@ export function EditorialCard({
         </span>)}
       </div>}
     </button>
-  </article>
 }

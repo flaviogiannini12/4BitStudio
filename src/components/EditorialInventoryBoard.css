@@ -38,7 +38,7 @@
 .editorial-inventory-list{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-auto-rows:100px;
+  grid-auto-rows:1fr;
   gap:8px;
   min-width:0;
 }
@@ -47,18 +47,18 @@
   box-sizing:border-box;
   min-width:0;
   width:100%;
-  height:100%;
-  min-height:0;
+  align-self:stretch;
+  min-height:108px!important;
   padding:0!important;
 }
 .editorial-inventory-list .editorial-todo-content{
   display:flex;
   flex-direction:column;
   align-items:flex-start;
-  justify-content:space-between;
+  justify-content:flex-start;
+  align-self:stretch;
   box-sizing:border-box;
   width:100%;
-  height:100%;
   min-width:0;
   min-height:0;
   padding:11px 11px 12px 13px!important;
@@ -66,6 +66,31 @@
 .editorial-inventory-list .editorial-card-topline{
   width:100%;
   min-width:0;
+}
+.editorial-inventory-list .editorial-todo-meta{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+.editorial-inventory-list .editorial-team-progress{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+.editorial-inventory-column .editorial-team-progress,
+.editorial-inventory-column .editorial-todo-meta:last-child{
+  padding-right:29px;
+}
+.editorial-inventory-list .editorial-team-progress-chip{
+  min-width:0;
+  max-width:100%;
+}
+.editorial-inventory-list .editorial-team-progress-chip i{flex-shrink:0}
+.editorial-inventory-list .editorial-team-progress-chip b{
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 .editorial-inventory-media-chip{
   display:inline-flex;
@@ -116,8 +141,48 @@
     grid-template-columns:minmax(0,1fr)!important;
     gap:11px;
   }
-  .editorial-inventory-list{grid-auto-rows:100px}
   .editorial-inventory-column{min-height:110px}
+}
+
+/* Same cards in the calendar picker, in the modal's existing scroll area. */
+.editorial-inventory-picker{
+  display:grid;
+  min-width:0;
+  gap:9px;
+  padding:6px 0;
+  scroll-margin-top:12px;
+}
+.editorial-inventory-picker-list{
+  align-items:stretch;
+  width:100%;
+}
+.editorial-inventory-picker-list .editorial-todo-content{cursor:pointer}
+.editorial-inventory-picker-list .is-picker-disabled{
+  opacity:.55;
+}
+.editorial-inventory-picker-list .is-picker-disabled .editorial-todo-content{
+  cursor:default;
+}
+.task-editor-panel.is-inventory-picker-open{
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+.task-editor-panel.is-inventory-picker-open::-webkit-scrollbar{
+  display:none;
+}
+@media(min-width:761px){
+  .is-inventory-picker-open .editorial-editor-actions-v5{
+    position:sticky;
+    bottom:-24px;
+    z-index:5;
+    margin-left:-24px!important;
+    margin-right:-24px!important;
+    margin-bottom:-24px!important;
+    padding:12px 24px 20px;
+    background:rgba(246,243,241,.97);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+  }
 }
 
 /* Three tabs must fit the iPhone viewport, without sideways dragging. */

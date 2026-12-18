@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { GripVertical, Plus } from 'lucide-react'
 import { EditorialAccountLogo } from './EditorialBrandIcons'
+import { EditorialCardContent } from './EditorialCard'
 import type { EditorialAccount, EditorialData, EditorialItem } from '../types/editorial'
-import type { Client } from '../types/studio'
+import type { Client, TeamMember } from '../types/studio'
 import './EditorialInventoryBoard.css'
 
 type Props = {
   data: EditorialData
+  members: TeamMember[]
   clients: Client[]
   onCreate: (account:EditorialAccount)=>void
   onEdit: (item:EditorialItem)=>void
@@ -18,7 +20,7 @@ const ACCOUNTS: {key:EditorialAccount; label:string}[] = [
   {key:'autoscuola_susa',label:'Autoscuola Susa'},
 ]
 
-export function EditorialInventoryBoard({data,clients,onCreate,onEdit,onReorder}:Props) {
+export function EditorialInventoryBoard({data,members,clients,onCreate,onEdit,onReorder}:Props) {
   // A single editorial record lives in exactly one view: unscheduled inventory or calendar.
   const unscheduled=useMemo(()=>data.items
     .filter(item=>!item.publishDate && item.status!=='published' && item.status!=='archived')
@@ -116,13 +118,7 @@ export function EditorialInventoryBoard({data,clients,onCreate,onEdit,onReorder}
                 void swap(sourceRef.current,item.id)
               }}
             >
-              <button type="button" className="todo-task-content editorial-todo-content" onClick={()=>onEdit(item)}>
-                <div className="todo-task-topline editorial-card-topline">
-                  <h3 title={item.title}>{item.title}</h3>
-                  <EditorialAccountLogo account={item.account} clients={clients}/>
-                </div>
-                <span className={`editorial-inventory-media-chip media-${item.mediaKind}`}>{item.mediaKind==='video'?'Video':'Foto'}</span>
-              </button>
+              <EditorialCardContent item={item} data={data} members={members} clients={clients} inventory onClick={()=>onEdit(item)}/>
               <button
                 type="button"
                 className="editorial-drag-handle"

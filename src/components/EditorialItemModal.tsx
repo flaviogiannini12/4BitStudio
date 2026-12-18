@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Archive, Boxes, CalendarDays, Check, Clock3, Copy, ExternalLink, Link2, Trash2, X } from 'lucide-react'
 import { EditorialAccountLogo, PlatformPreviewIcon } from './EditorialBrandIcons'
+import { EditorialCardContent } from './EditorialCard'
+import './EditorialInventoryBoard.css'
 import {
   editorialAccountLabel,
   isAutomaticEditorialStep,
@@ -127,7 +129,7 @@ export function EditorialItemModal({
   const [inventoryOpen,setInventoryOpen]=useState(false)
   const picker=useRef<HTMLDivElement>(null)
   useEffect(()=>{
-    if(inventoryOpen) picker.current?.scrollIntoView({block:'nearest'})
+    if(inventoryOpen) picker.current?.scrollIntoView({block:'start'})
   },[inventoryOpen])
   const [saving,setSaving]=useState(false)
   const [localError,setLocalError]=useState<string|null>(null)
@@ -465,7 +467,7 @@ export function EditorialItemModal({
 
   return <div className="task-editor-backdrop editorial-modal-backdrop">
     <button className="task-editor-scrim" onClick={()=>!saving && void closeEditor()} aria-label="Chiudi"/>
-    <form ref={formRef} onSubmit={submit} className="task-editor-panel editorial-editor-panel-v5">
+    <form ref={formRef} onSubmit={submit} className={`task-editor-panel editorial-editor-panel-v5 ${inventoryOpen && !item?'is-inventory-picker-open':''}`}>
       <div className={`task-editor-head editorial-editor-head-v5 ${item ? 'has-title' : 'is-new'}`}>
         <div>
           <p className="eyebrow">{item ? 'Modifica contenuto' : 'Nuovo contenuto'}</p>
@@ -619,18 +621,13 @@ export function EditorialItemModal({
         </section>}
 
         {currentStatus==='published' && <div className="editorial-archive-notice"><Archive size={16}/><span>Contenuto pubblicato: è già nello storico.</span></div>}
-        {!item && inventoryOpen && <div ref={picker} id="inventory-picker" style={{display:'grid',gap:9,padding:'6px 0'}}>
+        {!item && inventoryOpen && <div ref={picker} id="inventory-picker" className="editorial-inventory-picker">
           <strong style={{fontSize:13}}>{validDay ? 'Seleziona per programmare il '+draft.publishDate.split('-').reverse().join('/')+' alle '+(draft.publishTime||'18:00') : 'Scegli una data valida sopra'}</strong>
           {!stock.length && <span style={{fontSize:13}}>Nessun contenuto in inventario per il profilo selezionato.</span>}
-          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxHeight:240,overflowY:'auto'}}>
-            {stock.map(row=><button type="button" key={row.id} disabled={saving || !validDay} onClick={()=>void schedule(row)}
-              style={{display:'grid',gap:8,alignContent:'space-between',textAlign:'left',padding:12,borderRadius:15,background:'#fff',border:'1px solid #0001',opacity:validDay?1:.55}}>
-              <strong style={{fontSize:13,overflowWrap:'anywhere'}}>{row.title}</strong>
-              <span style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                <span className={'editorial-inventory-media-chip media-'+row.mediaKind}>{row.mediaKind==='video'?'Video':'Foto'}</span>
-                <EditorialAccountLogo account={row.account} clients={clients}/>
-              </span>
-            </button>)}
+          <div className="editorial-inventory-list editorial-inventory-picker-list">
+            {stock.map(row=><article key={row.id} className={`todo-task-card editorial-todo-card inventory-card account-${row.account} ${saving || !validDay?'is-picker-disabled':''}`}>
+              <EditorialCardContent item={row} data={data} members={members} clients={clients} inventory disabled={saving || !validDay} onClick={()=>void schedule(row)}/>
+            </article>)}
           </div>
         </div>}
         {localError && <div className="editorial-error">{localError}</div>}
