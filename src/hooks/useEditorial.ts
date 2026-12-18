@@ -11,10 +11,11 @@ import {
   openEditorialAsset,
   setEditorialStepDone,
   rebuildEditorialSteps,
+  reorderEditorialInventory,
   updateEditorialItem,
   uploadEditorialAsset,
 } from '../lib/editorialRepository'
-import type { EditorialAsset, EditorialData, EditorialItem, EditorialItemInput } from '../types/editorial'
+import type { EditorialAccount, EditorialAsset, EditorialData, EditorialItem, EditorialItemInput } from '../types/editorial'
 import type { CalendarExcelChange } from '../lib/editorialExcel'
 import type { TeamMember } from '../types/studio'
 
@@ -106,6 +107,28 @@ export function useEditorial(user: User | null, members: TeamMember[]) {
         if(workflowChanged) await rebuildEditorialSteps(item,members)
         await reload(true)
         return item
+      })
+    },
+    async reorderInventory(account:EditorialAccount,ids:string[]) {
+      return protect(async()=>{
+        const items=data.items.filter(item=>item.account===account && !item.publishDate && item.status!=='published' && item.status!=='archived')
+        const validIds=new Set(items.map(item=>item.id))
+        if(ids.length!==items.length || new Set(ids).size!==ids.length || ids.some(id=>!validIds.has(id))){
+          throw new Error('L’inventario è cambiato. Aggiorna e riprova.')
+        }
+        // Use the same timestamp-based ordering as newly created items and the task board.
+        const base=Date.now()-ids.length
+        const orders=ids.map((id,index)=>({id,sortOrder:base+index}))
+        const byId=new Map(orders.map(order=>[order.id,order.sortOrder]))
+        setData(current=>({...current,items:current.items.map(item=>{
+          const sortOrder=byId.get(item.id)
+          return sortOrder===undefined?item:{...item,sortOrder}
+        })}))
+        try{
+          await reorderEditorialInventory(account,orders)
+        }finally{
+          await reload(true)
+        }
       })
     },
     async importCalendarRows(changes:CalendarExcelChange[],onProgress?:(completed:number,total:number)=>void){

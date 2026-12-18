@@ -22,19 +22,82 @@
   align-items:center;
   gap:10px;
 }
+.editorial-inventory-count{
+  display:inline-grid;
+  place-items:center;
+  min-width:25px;
+  height:25px;
+  padding:0 7px;
+  border-radius:999px;
+  background:rgba(5,5,5,.055);
+  color:#55565c;
+  font-size:12px;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
 .editorial-inventory-list{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:100px;
   gap:8px;
   min-width:0;
 }
-.editorial-inventory-list .editorial-todo-card{
+.editorial-inventory-list > .editorial-todo-card{
+  grid-column:auto!important;
+  box-sizing:border-box;
   min-width:0;
   width:100%;
+  height:100%;
+  min-height:0;
+  padding:0!important;
 }
 .editorial-inventory-list .editorial-todo-content{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:space-between;
+  box-sizing:border-box;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  padding:11px 11px 12px 13px!important;
+}
+.editorial-inventory-list .editorial-card-topline{
   width:100%;
   min-width:0;
+}
+.editorial-inventory-media-chip{
+  display:inline-flex;
+  align-items:center;
+  min-height:22px;
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:750;
+  line-height:1;
+  background:#e9edfc;
+  color:#3e52a4;
+}
+.editorial-inventory-media-chip.media-photo{
+  background:#e5f3e9;
+  color:#28704a;
+}
+.editorial-inventory-list .editorial-drag-handle{
+  touch-action:none;
+  width:29px;
+  height:29px;
+}
+.editorial-inventory-list .editorial-drag-handle:disabled{
+  cursor:default;
+  opacity:.45;
+}
+.editorial-inventory-list .is-inventory-dragging{
+  opacity:.6;
+}
+.editorial-inventory-list .is-inventory-drop-target{
+  outline:2px solid rgba(5,5,5,.46);
+  outline-offset:-2px;
 }
 .editorial-inventory-empty{
   display:flex;
@@ -47,18 +110,13 @@
 .editorial-inventory-add{
   margin-top:5px;
 }
-@media(min-width:761px) and (max-width:1180px){
-  .editorial-inventory-list{grid-template-columns:minmax(0,1fr)}
-}
 @media(max-width:760px){
   .editorial-stock-shell.editorial-inventory-shell{padding-bottom:115px}
   .editorial-inventory-columns{
     grid-template-columns:minmax(0,1fr)!important;
     gap:11px;
   }
-  .editorial-inventory-list{
-    grid-template-columns:minmax(0,1fr)!important;
-  }
+  .editorial-inventory-list{grid-auto-rows:100px}
   .editorial-inventory-column{min-height:110px}
 }
 

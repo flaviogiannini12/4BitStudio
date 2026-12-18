@@ -1,6 +1,7 @@
 import * as tus from 'tus-js-client'
 import { supabase, supabaseProjectId, supabasePublishableKey } from './supabase'
 import type {
+  EditorialAccount,
   EditorialAsset,
   EditorialData,
   EditorialItem,
@@ -252,6 +253,24 @@ export async function updateEditorialItem(id:string,input:Partial<EditorialItem>
   const item=fromItem(data)
   await syncEditorialAutomation(id)
   return item
+}
+
+// Inventory ordering changes only the existing sort_order; no workflow or scheduling changes.
+export async function reorderEditorialInventory(account:EditorialAccount,orders:{id:string;sortOrder:number}[]){
+  const db=client()
+  const results=await Promise.allSettled(orders.map(async ({id,sortOrder})=>{
+    const {error}=await db.from('editorial_items')
+      .update({sort_order:sortOrder})
+      .eq('id',id)
+      .eq('account',account)
+      .is('publish_date',null)
+      .not('status','in','(published,archived)')
+      .select('id').single()
+    if(error) throw error
+  }))
+  if(results.some(result=>result.status==='rejected')){
+    throw new Error('Impossibile salvare tutto il nuovo ordine. Riprova.')
+  }
 }
 
 export async function setEditorialStepDone(id:string,done:boolean) {

@@ -410,7 +410,7 @@ export function EditorialPage({
       </div> : view==='monthly'
         ? <EditorialMonthlyBoard data={data} clients={clients} actions={actions} onCreate={openCreate} onEdit={openEdit}/>
         : view==='inventory'
-          ? <EditorialInventoryBoard data={data} members={members} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={openEdit}/>
+          ? <EditorialInventoryBoard data={data} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={openEdit} onReorder={actions.reorderInventory}/>
           : <section className="todo-completed-panel editorial-archive-tasklike">
         <div className="todo-completed-head">
           <h3>Archivio</h3>
