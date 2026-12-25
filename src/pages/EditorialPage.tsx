@@ -155,6 +155,7 @@ export function EditorialPage({
     if(session.mode==='create'){
       setEditing(null)
       setInventoryCreate(Boolean(session.inventory))
+      if(session.inventory)setView('inventory')
       setNewDate(session.inventory ? null : (session.date ?? today))
       setNewAccount(session.account)
       setEditorOpen(true)
@@ -167,6 +168,7 @@ export function EditorialPage({
       if(found){
         setEditing(found)
         setDeleteFromInventory(Boolean(session.inventory))
+        if(session.inventory)setView('inventory')
         setInventoryCreate(false)
         setNewDate(found.publishDate ?? session.date)
         setEditorOpen(true)

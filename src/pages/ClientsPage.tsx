@@ -254,7 +254,7 @@ function ClientDetail({ client, data, actions, onBack }: { client: Client; data:
       </div>
     </section>
 
-    <ClientAccessSection clientId={client.id}/>
+    <ClientAccessSection key={client.id} clientId={client.id}/>
 
     {client.status !== 'lead' && <section className="section-block compact-block client-financial-block">
       <div className="section-heading"><div><p className="eyebrow">Redditività</p><h2>Situazione economica</h2></div></div>

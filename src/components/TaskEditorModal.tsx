@@ -153,7 +153,7 @@ export function TaskEditorModal({
   }, [draft,open,storageKey])
 
   useEffect(() => {
-    if(!open || !task) return
+    if(!open || !task || saving) return
     const snapshot=JSON.stringify(draft)
     if(snapshot===lastSavedSnapshot.current || !draft.title.trim()) return
 
@@ -172,7 +172,8 @@ export function TaskEditorModal({
         .then(async()=>{
           await actions.updateTask(task.id,payload)
           lastSavedSnapshot.current=snapshot
-        })
+          setSaveError(null)
+        }).catch(error=>setSaveError(error instanceof Error?error.message:'Salvataggio automatico non riuscito.'))
     },500)
 
     return ()=>{
@@ -181,7 +182,7 @@ export function TaskEditorModal({
         autosaveTimer.current=null
       }
     }
-  },[actions,draft,open,task?.id])
+  },[actions,draft,open,task?.id,saving])
 
   useEffect(() => {
     if (!open) return
@@ -206,8 +207,6 @@ export function TaskEditorModal({
     }
 
     const snapshot=JSON.stringify(draft)
-    if(snapshot===lastSavedSnapshot.current) return
-
     const payload={
       title:draft.title.trim(),
       description:draft.description.trim(),
@@ -219,6 +218,7 @@ export function TaskEditorModal({
     const taskSave=autosaveQueue.current
       .catch(()=>{})
       .then(async()=>{
+        if(snapshot===lastSavedSnapshot.current)return
         await actions.updateTask(task.id,payload)
         lastSavedSnapshot.current=snapshot
       })
@@ -271,10 +271,13 @@ export function TaskEditorModal({
   }
 
   async function remove() {
-    if (!task || !window.confirm(`Eliminare la task "${task.title}"?`)) return
+    if (!task || saving || saveLock.current || !window.confirm(`Eliminare la task "${task.title}"?`)) return
     setSaving(true)
     try {
+      if(autosaveTimer.current!==null){window.clearTimeout(autosaveTimer.current);autosaveTimer.current=null}
+      await autosaveQueue.current.catch(()=>{})
       await actions.deleteTask(task.id)
+      clearTaskDraft(storageKey)
       onClose()
     } finally {
       setSaving(false)

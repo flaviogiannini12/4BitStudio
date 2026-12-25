@@ -124,7 +124,7 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
       <div className="kind-grid kind-grid-five">
         {kinds.map(item => {
           const Icon = item.icon
-          return <button type="button" key={item.id} className={`kind-choice ${kind === item.id ? 'selected' : ''}`} onClick={() => {if(!saving && (item.id===kind || snapshot()===baseline.current)){setKind(item.id)}}}><Icon size={17}/>{item.label}</button>
+          return <button type="button" key={item.id} className={`kind-choice ${kind === item.id ? 'selected' : ''}`} onClick={() => {if(!saving && item.id!==kind){if(snapshot()!==baseline.current){setError('Chiudi la scheda per registrare i dati inseriti prima di cambiare tipo.');return} setError(null);setKind(item.id)}}}><Icon size={17}/>{item.label}</button>
         })}
       </div>
 

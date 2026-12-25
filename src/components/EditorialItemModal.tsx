@@ -181,7 +181,7 @@ export function EditorialItemModal({
   },[draft,open,storageKey])
 
   useEffect(()=>{
-    if(!open || !item) return
+    if(!open || !item || saving) return
     const snapshot=JSON.stringify(draft)
     if(snapshot===lastSavedSnapshot.current) return
     if(!draft.title.trim() || !draft.platforms.length || !draft.accounts.length) return
@@ -218,7 +218,7 @@ export function EditorialItemModal({
         autosaveTimer.current=null
       }
     }
-  },[actions,draft,item?.id,open])
+  },[actions,draft,item?.id,open,saving])
 
   useEffect(()=>{
     if(!open) return
@@ -346,8 +346,6 @@ export function EditorialItemModal({
     }
 
     const snapshot=JSON.stringify(draft)
-    if(snapshot===lastSavedSnapshot.current) return
-
     const payload={
       platforms:draft.platforms,
       mediaKind:draft.mediaKind,
