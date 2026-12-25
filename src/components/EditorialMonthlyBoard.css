@@ -499,3 +499,10 @@
     line-height:1.28;
   }
 }
+
+/* Direct card drag: no extra grip or icon. */
+.editorial-month-event.is-movable{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.editorial-month-event.is-month-dragging{cursor:grabbing;opacity:.5;transform:scale(.97)}
+.editorial-month-day.is-month-drop-target{outline:2px solid #688c80!important;outline-offset:-2px;background:#e6f4eb!important}
+.editorial-month-panel .editorial-month-event.is-whatsapp{background:#e2f5e8!important;border-left-color:#42a86b!important;border-color:#b9e5c7;border-left-width:3px}
+.editorial-month-panel .editorial-month-event.is-whatsapp.is-published{opacity:.82}

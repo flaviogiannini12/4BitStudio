@@ -91,3 +91,8 @@ export function statusLabelForItem(status:EditorialStatus,platforms:EditorialPla
   if (status === 'ready') return 'Pronto da pubblicare'
   return editorialStatusLabel[status]
 }
+
+// WhatsApp messages remain visible but are not counted as editorial productions.
+export function isWhatsappMessage(item:{platforms:EditorialPlatform[]}) {
+  return item.platforms.includes('whatsapp') && item.platforms.every(platform=>platform==='whatsapp')
+}

@@ -85,6 +85,9 @@ export function TaskEditorModal({
 
   const [draft, setDraft] = useState<TaskEditorDraft>(initial)
   const [saving, setSaving] = useState(false)
+  const [saveError,setSaveError]=useState<string|null>(null)
+  const saveLock=useRef(false)
+  const createdTargets=useRef(new Set<string|null>())
   const [showAllClients,setShowAllClients] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const autosaveTimer=useRef<number|null>(null)
@@ -138,6 +141,9 @@ export function TaskEditorModal({
     latestDraftRef.current=next
     lastSavedSnapshot.current=JSON.stringify(initial)
     setShowAllClients(false)
+    setSaveError(null)
+    saveLock.current=false
+    createdTargets.current.clear()
   }, [open, task?.id, storageKey])
 
   useEffect(() => {
@@ -188,25 +194,7 @@ export function TaskEditorModal({
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [draft,open,task?.id])
-
-  useEffect(()=>{
-    return ()=>{
-      if(task && latestDraftRef.current.title.trim()){
-        const current=latestDraftRef.current
-        const snapshot=JSON.stringify(current)
-        if(snapshot!==lastSavedSnapshot.current){
-          void actions.updateTask(task.id,{
-            title:current.title.trim(),
-            description:current.description.trim(),
-            clientId:current.clientId || null,
-            assigneeId:current.assigneeId || null,
-            dueDate:current.dueDate || null,
-          })
-        }
-      }
-    }
-  },[actions,task?.id])
+  }, [draft,open,task?.id,saving])
 
   if (!open) return null
 
@@ -240,24 +228,30 @@ export function TaskEditorModal({
   }
 
   async function closeEditor() {
-    if(task){
-      await saveExistingNow()
-      if(lastSavedSnapshot.current===JSON.stringify(draft)) clearTaskDraft(storageKey)
+    if(saveLock.current || saving) return
+    if(!draft.title.trim()){
+      if(task){setSaveError('Inserisci un titolo prima di chiudere.');return}
+      onClose();return
     }
-    onClose()
+    saveLock.current=true
+    setSaving(true)
+    setSaveError(null)
+    try{
+      if(task){
+        await saveExistingNow()
+        if(lastSavedSnapshot.current===JSON.stringify(draft)) clearTaskDraft(storageKey)
+        onClose()
+      }else await createNew()
+    }catch(error){setSaveError(error instanceof Error?error.message:'Salvataggio automatico non riuscito.')}
+    finally{saveLock.current=false;setSaving(false)}
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!draft.title.trim()) return
+    await closeEditor()
+  }
 
-    if(task){
-      await saveExistingNow()
-      return
-    }
-
-    setSaving(true)
-    try {
+  async function createNew() {
       const payload = {
         title: draft.title.trim(),
         description: draft.description.trim(),
@@ -268,13 +262,12 @@ export function TaskEditorModal({
       const targets = draft.clientIds.length ? draft.clientIds : [null]
       const baseSortOrder = Date.now()
       for (const [index,clientId] of targets.entries()) {
+        if(createdTargets.current.has(clientId))continue
         await actions.createTask({ ...payload, clientId, sortOrder: baseSortOrder + index })
+        createdTargets.current.add(clientId)
       }
       clearTaskDraft(TASK_DRAFT_KEY)
       onClose()
-    } finally {
-      setSaving(false)
-    }
   }
 
   async function remove() {
@@ -399,11 +392,12 @@ export function TaskEditorModal({
         </div>
       </div>
 
+      {saveError && <div className="alert error" role="alert">{saveError}</div>}
       <div className="task-editor-actions">
         {task ? <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}><Trash2 size={15}/> Elimina</button> : <span/>}
         <div>
-          <button type="button" className="secondary-button" onClick={()=>void closeEditor()}>Chiudi</button>
-          {!task && <button className="primary-button" disabled={saving || !draft.title.trim()}>{saving ? 'Creazione…' : 'Aggiungi'}</button>}
+          <button type="button" className="secondary-button" disabled={saving} onClick={()=>void closeEditor()}>{saving?'Salvataggio…':'Chiudi'}</button>
+
         </div>
       </div>
     </form>

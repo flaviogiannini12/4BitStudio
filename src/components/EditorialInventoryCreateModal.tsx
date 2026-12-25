@@ -25,22 +25,32 @@ export function EditorialInventoryCreateModal({open,initialAccount,clients,actio
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState<string|null>(null)
   const formRef=useRef<HTMLFormElement>(null)
+  const lock=useRef(false)
+  const draftKey='4bit-inventory-create-draft-v1'
+  const hydrated=useRef(false)
 
   useEffect(()=>{
     if(!open) return
-    setAccount(initialAccount ?? 'casaro')
-    setTitle('')
-    setDescription('')
-    setMediaKind('video')
-    setPublishDate('')
+    let stored:any=null
+    try{stored=JSON.parse(localStorage.getItem(draftKey)??'null')}catch{}
+    setAccount(initialAccount ?? (stored?.account==='autoscuola_susa'?'autoscuola_susa':'casaro'))
+    setTitle(typeof stored?.title==='string'?stored.title:'')
+    setDescription(typeof stored?.description==='string'?stored.description:'')
+    setMediaKind(stored?.mediaKind==='photo'?'photo':'video')
+    setPublishDate(typeof stored?.publishDate==='string'?stored.publishDate:'')
+    hydrated.current=true
+    lock.current=false
     setError(null)
     setSaving(false)
   },[open,initialAccount])
 
   useEffect(()=>{
+    if(open && hydrated.current) try{localStorage.setItem(draftKey,JSON.stringify({account,title,description,mediaKind,publishDate}))}catch{}
+  },[open,account,title,description,mediaKind,publishDate])
+  useEffect(()=>{
     if(!open) return
     function onKey(event:KeyboardEvent){
-      if(event.key==='Escape' && !saving) onClose()
+      if(event.key==='Escape' && !saving) void closeEditor()
       if(event.key==='Enter' && (event.metaKey || event.ctrlKey)){
         event.preventDefault()
         formRef.current?.requestSubmit()
@@ -48,13 +58,19 @@ export function EditorialInventoryCreateModal({open,initialAccount,clients,actio
     }
     document.addEventListener('keydown',onKey)
     return ()=>document.removeEventListener('keydown',onKey)
-  },[open,saving,onClose])
+  },[open,saving,account,title,description,mediaKind,publishDate,onClose])
 
   if(!open) return null
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
-    if(saving || !title.trim()) return
+    await closeEditor()
+  }
+
+  async function closeEditor(){
+    if(lock.current || saving) return
+    if(!title.trim()){ onClose();return }
+    lock.current=true
     setSaving(true)
     setError(null)
     try{
@@ -71,19 +87,20 @@ export function EditorialInventoryCreateModal({open,initialAccount,clients,actio
         publishTime:'18:00',
         sortOrder:Date.now(),
       })
+      try{localStorage.removeItem(draftKey)}catch{}
       onClose()
     }catch(cause){
       setError(cause instanceof Error ? cause.message : 'Impossibile salvare il contenuto. Riprova.')
       setSaving(false)
-    }
+    }finally{lock.current=false}
   }
 
   return <div className="task-editor-backdrop editorial-modal-backdrop inventory-create-backdrop">
-    <button type="button" className="task-editor-scrim" onClick={()=>{if(!saving)onClose()}} aria-label="Chiudi nuovo contenuto"/>
+    <button type="button" className="task-editor-scrim" onClick={()=>void closeEditor()} aria-label="Chiudi nuovo contenuto"/>
     <form ref={formRef} className="task-editor-panel editorial-editor-panel-v5 inventory-create-panel" onSubmit={submit} aria-label="Aggiungi contenuto all'Inventario">
       <div className="task-editor-head editorial-editor-head-v5 inventory-create-header">
         <h2>Nuovo contenuto</h2>
-        <button type="button" className="icon-button" disabled={saving} onClick={onClose} aria-label="Chiudi"><X size={19}/></button>
+        <button type="button" className="icon-button" disabled={saving} onClick={()=>void closeEditor()} aria-label="Chiudi"><X size={19}/></button>
       </div>
       <div className="task-editor-body inventory-create-body">
         <div className="inventory-create-field">
@@ -131,10 +148,7 @@ export function EditorialInventoryCreateModal({open,initialAccount,clients,actio
         {error && <div className="editorial-error" role="alert">{error}</div>}
       </div>
       <div className="task-editor-actions editorial-editor-actions-v5 inventory-create-footer">
-        <button type="button" className="secondary-button" disabled={saving} onClick={onClose}>Annulla</button>
-        <button type="submit" className="primary-button" disabled={saving || !title.trim()}>
-          {saving?'Salvataggio…':publishDate?'Programma contenuto':'Aggiungi all’Inventario'}
-        </button>
+        <button type="button" className="secondary-button" disabled={saving} onClick={()=>void closeEditor()}>{saving?'Salvataggio…':'Chiudi'}</button>
       </div>
     </form>
   </div>

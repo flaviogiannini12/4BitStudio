@@ -146,8 +146,9 @@ export function useEditorial(user: User | null, members: TeamMember[]) {
         finally { await reload(true) }
       })
     },
-    async deleteItem(id:string) {
+    async deleteItem(id:string,source:'inventory') {
       return protect(async()=>{
+        if(source!=='inventory') throw new Error('Elimina il contenuto esclusivamente dalla pagina Inventario.')
         await deleteEditorialItem(id)
         await reload(true)
       })

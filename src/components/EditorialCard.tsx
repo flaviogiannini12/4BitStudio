@@ -1,7 +1,7 @@
 import type { DragEvent, PointerEvent } from 'react'
 import { GripVertical } from 'lucide-react'
 import { EditorialAccountLogo, PlatformPreviewIcon } from './EditorialBrandIcons'
-import { statusLabelForItem } from '../lib/editorialConfig'
+import { statusLabelForItem, isWhatsappMessage } from '../lib/editorialConfig'
 import { memberToneClass } from '../lib/memberTone'
 import type { EditorialData, EditorialItem, EditorialStatus } from '../types/editorial'
 import type { Client, TeamMember } from '../types/studio'
@@ -38,7 +38,7 @@ export function EditorialCard({
   onMove?:(itemId:string,publishDate:string)=>Promise<void>
   onDragHover?:(publishDate:string|null)=>void
 }) {
-  return <article className={`todo-task-card editorial-todo-card account-${item.account} ${item.status==='published'?'is-published':''} ${overdue?'is-overdue':''} ${!allowDrag?'inventory-card':''}`}>
+  return <article className={`todo-task-card editorial-todo-card account-${item.account} ${isWhatsappMessage(item)?'is-whatsapp':''} ${item.status==='published'?'is-published':''} ${overdue?'is-overdue':''} ${!allowDrag?'inventory-card':''}`}>
     {allowDrag && item.status!=='published' && <span
       className="editorial-drag-handle"
       draggable

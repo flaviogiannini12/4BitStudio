@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, Plus, X } from 'lucide-react'
 import { EditorialAccountLogo } from './EditorialBrandIcons'
-import { editorialPlatformLabel } from '../lib/editorialConfig'
+import { editorialPlatformLabel, isWhatsappMessage } from '../lib/editorialConfig'
 import { exportEditorialXlsx, inspectEditorialXlsx, monthKey, type CalendarExcelPreview } from '../lib/editorialExcel'
 import type { useEditorial } from '../hooks/useEditorial'
 import type { EditorialAccount, EditorialData, EditorialItem } from '../types/editorial'
@@ -52,6 +52,18 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const inputRef=useRef<HTMLInputElement>(null)
+  const [dragTarget,setDragTarget]=useState<string|null>(null)
+  const moving=useRef(false)
+
+  async function move(item:EditorialItem,date:string){
+    setDragTarget(null)
+    if(moving.current || item.status==='published' || item.status==='archived' || item.publishDate===date) return
+    moving.current=true
+    setError('')
+    try { await actions.updateItem(item.id,{publishDate:date,sortOrder:Date.now()}) }
+    catch(e){setError(e instanceof Error?e.message:'Impossibile spostare il contenuto. Riprova.')}
+    finally{moving.current=false}
+  }
 
   const slots=useMemo(()=>monthDays(month),[month])
   const grouped=useMemo(()=>{
@@ -69,7 +81,7 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
     return map
   },[data.items,month])
   const counts=useMemo(()=>Object.fromEntries(ACCOUNTS.map(({account})=>[
-    account,data.items.filter(item=>item.account===account&&item.publishDate?.startsWith(month)&&item.status!=='archived').length,
+    account,data.items.filter(item=>item.account===account&&item.publishDate?.startsWith(month)&&item.status!=='archived'&&!isWhatsappMessage(item)).length,
   ])) as Record<EditorialAccount,number>,[data.items,month])
 
   async function exportFile(){
@@ -138,21 +150,19 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
             const items=grouped.get(account+'|'+date)??[]
             const today=date===dateKey(new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate())
             const weekend=index%7>=5
-            return <div key={date} className={'editorial-month-day '+(today?'today ':'')+(weekend?'weekend ':'')+(items.length?'has-items':'')}>
+            return <div key={date} data-monthly-date={date} data-monthly-account={account} className={'editorial-month-day '+(dragTarget===account+'|'+date?'is-month-drop-target ':'')+(today?'today ':'')+(weekend?'weekend ':'')+(items.length?'has-items':'')}>
               <div className="editorial-month-day-top">
                 <span className="editorial-month-day-number">{Number(date.slice(-2))}</span>
                 <button type="button" aria-label={'Nuovo contenuto '+label+' il '+date} title="Aggiungi contenuto" onClick={()=>onCreate(date,account)}><Plus size={13}/></button>
               </div>
               <div className="editorial-month-day-events">
-                {items.map(item=><button type="button" className={'editorial-month-event '+(item.status==='published'?'is-published':'')} key={item.id} title={item.title} onClick={()=>onEdit(item)}>
-                  <span className="editorial-month-event-title">{item.title}</span>
-                </button>)}
+                {items.map(item=><MonthlyEvent key={item.id} item={item} onEdit={()=>onEdit(item)} onHover={setDragTarget} onMove={date=>void move(item,date)}/>)}
               </div>
             </div>
           })}
         </div>
         <div className="editorial-month-brand-footer">
-          <span>Fai clic su un titolo per modificarlo</span>
+          <span>Tocca per modificare · trascina per spostare</span>
           <button type="button" onClick={()=>onCreate(month+'-01',account)}><Plus size={13}/> Nuovo</button>
         </div>
       </section>)}
@@ -196,4 +206,60 @@ export function EditorialMonthlyBoard({data,clients,actions,onCreate,onEdit}:Pro
       </section>
     </div>}
   </section>
+}
+
+function MonthlyEvent({item,onEdit,onHover,onMove}:{item:EditorialItem;onEdit:()=>void;onHover:(key:string|null)=>void;onMove:(date:string)=>void}){
+  const canMove=item.status!=='published' && item.status!=='archived'
+  const gesture=useRef<{id:number;x:number;y:number;active:boolean;timer:number|null}|null>(null)
+  const suppressClick=useRef(false)
+  const [dragging,setDragging]=useState(false)
+  function target(x:number,y:number){
+    const cell=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-monthly-date][data-monthly-account]')
+    return cell?.dataset.monthlyAccount===item.account ? cell.dataset.monthlyDate ?? null : null
+  }
+  function activate(){
+    if(!gesture.current) return
+    gesture.current.active=true
+    suppressClick.current=true
+    setDragging(true)
+  }
+  function clear(){
+    if(gesture.current?.timer!=null) window.clearTimeout(gesture.current.timer)
+    gesture.current=null
+    setDragging(false)
+    onHover(null)
+  }
+  useEffect(()=>()=>{if(gesture.current?.timer!=null) window.clearTimeout(gesture.current.timer)},[])
+  function down(event:PointerEvent<HTMLButtonElement>){
+    if(!canMove || !event.isPrimary || event.button!==0) return
+    suppressClick.current=false
+    event.currentTarget.setPointerCapture(event.pointerId)
+    gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,active:false,timer:null}
+    if(event.pointerType!=='mouse') gesture.current.timer=window.setTimeout(activate,280)
+  }
+  function move(event:PointerEvent<HTMLButtonElement>){
+    const state=gesture.current
+    if(!state || state.id!==event.pointerId) return
+    if(!state.active && Math.hypot(event.clientX-state.x,event.clientY-state.y)>7){
+      if(event.pointerType==='mouse') activate()
+      else {suppressClick.current=true;clear();return}
+    }
+    if(!state.active) return
+    const date=target(event.clientX,event.clientY)
+    onHover(date?item.account+'|'+date:null)
+  }
+  function up(event:PointerEvent<HTMLButtonElement>){
+    const state=gesture.current
+    if(!state || state.id!==event.pointerId) return
+    const date=state.active?target(event.clientX,event.clientY):null
+    clear()
+    if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+    if(date && date!==item.publishDate) onMove(date)
+  }
+  return <button type="button" className={'editorial-month-event '+(item.status==='published'?'is-published ':'')+(isWhatsappMessage(item)?'is-whatsapp ':'')+(canMove?'is-movable ':'')+(dragging?'is-month-dragging':'')} title={item.title}
+    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{suppressClick.current=true;clear()}} onLostPointerCapture={()=>{if(gesture.current)clear()}}
+    onContextMenu={event=>{if(canMove)event.preventDefault()}}
+    onClick={event=>{if(suppressClick.current && event.detail!==0){suppressClick.current=false;return} suppressClick.current=false;onEdit()}}>
+    <span className="editorial-month-event-title">{item.title}</span>
+  </button>
 }

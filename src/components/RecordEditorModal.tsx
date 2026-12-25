@@ -1,6 +1,7 @@
-import { useMemo, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes } from 'react'
 import { ChevronDown, ImagePlus, Trash2, X } from 'lucide-react'
 import { Modal } from './Modal'
+import { closeWithAutosave, formSnapshot } from '../lib/closeAutosave'
 import type {
   Client, Compensation, Debt, Deadline, LedgerEntry, MaintenancePeriod, Payment, Recurrence, StudioData, TeamMember,
 } from '../types/studio'
@@ -121,12 +122,25 @@ export function RecordEditorModal({
     return String(value)
   }
 
+  const formRef=useRef<HTMLFormElement>(null)
+  const baseline=useRef('')
+  const saveLock=useRef(false)
+  const snapshot=()=>formSnapshot(formRef.current,[logoUrl,servicesValue,invoiceEnabled,ledgerDirection,compensationMemberId,compensationClientIds,compensationType,compensationStatus])
+  useEffect(()=>{baseline.current=snapshot()},[kind,record?.id])
+  function closeEditor(){
+    if(saveLock.current || saving) return
+    if(record && isMobileClientReadOnly()){onClose();return}
+    closeWithAutosave(formRef.current,baseline.current,snapshot(),onClose)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (record && isMobileClientReadOnly()) {
       setError('Le modifiche ai dati esistenti sono disponibili da desktop.')
       return
     }
+    if(saveLock.current || saving) return
+    saveLock.current=true
     const fd = new FormData(event.currentTarget)
     const s = (name:string) => String(fd.get(name) ?? '').trim()
     const n = (name:string) => Number(s(name) || 0)
@@ -241,6 +255,7 @@ export function RecordEditorModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Salvataggio non riuscito')
     } finally {
+      saveLock.current=false
       setSaving(false)
     }
   }
@@ -269,8 +284,8 @@ export function RecordEditorModal({
     } finally { setSaving(false) }
   }
 
-  return <Modal title={title} onClose={onClose} wide>
-    <form className="modal-form editable-record-form" onSubmit={submit}>
+  return <Modal title={title} onClose={closeEditor} wide>
+    <form ref={formRef} className="modal-form editable-record-form" onSubmit={submit}>
       {kind === 'client' && <>
         <label className="logo-upload-field">
           <input type="file" accept="image/*" onChange={async e => {
@@ -483,7 +498,7 @@ export function RecordEditorModal({
       {error && <div className="alert error">{error}</div>}
       <div className="modal-actions split">
         {record ? <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}><Trash2 size={14}/> Elimina</button> : <span/>}
-        <div className="editor-save-group"><button type="button" className="secondary-button" onClick={onClose}>Annulla</button><button className="primary-button" disabled={saving}>{saving ? 'Salvataggio…' : 'Salva'}</button></div>
+        <div className="editor-save-group"><button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>{saving?'Salvataggio…':'Chiudi'}</button></div>
       </div>
     </form>
   </Modal>

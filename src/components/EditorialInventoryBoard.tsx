@@ -4,6 +4,7 @@ import { EditorialAccountLogo } from './EditorialBrandIcons'
 import { EditorialCardContent } from './EditorialCard'
 import type { EditorialAccount, EditorialData, EditorialItem } from '../types/editorial'
 import type { Client, TeamMember } from '../types/studio'
+import { isWhatsappMessage } from '../lib/editorialConfig'
 import './EditorialInventoryBoard.css'
 
 type Props = {
@@ -27,6 +28,9 @@ export function EditorialInventoryBoard({data,members,clients,onCreate,onEdit,on
     .sort((a,b)=>a.sortOrder-b.sortOrder || b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
   ,[data.items])
 
+  const outside=useMemo(()=>data.items.filter(item=>item.publishDate || item.status==='published' || item.status==='archived').sort((a,b)=>(b.publishDate??b.updatedAt).localeCompare(a.publishDate??a.updatedAt)),[data.items])
+  const [outsideSearch,setOutsideSearch]=useState('')
+  const outsideMatches=outside.filter(item=>item.title.toLowerCase().includes(outsideSearch.trim().toLowerCase()))
   const sourceRef=useRef<string|null>(null)
   const savingRef=useRef(false)
   const [draggedId,setDraggedId]=useState<string|null>(null)
@@ -96,13 +100,13 @@ export function EditorialInventoryBoard({data,members,clients,onCreate,onEdit,on
         return <div className={`editorial-brand-column editorial-inventory-column account-${key}`} key={key} role="region" aria-label={`Inventario ${label}`}>
           <div className="editorial-brand-column-head">
             <EditorialAccountLogo account={key} clients={clients}/>
-            <span className="editorial-inventory-count" aria-label={`${items.length} contenuti`}>{items.length}</span>
+            <span className="editorial-inventory-count" aria-label={`${items.filter(item=>!isWhatsappMessage(item)).length} contenuti`}>{items.filter(item=>!isWhatsappMessage(item)).length}</span>
           </div>
           <div className="editorial-brand-column-list editorial-inventory-list" aria-busy={saving}>
             {items.map(item=><article
               key={item.id}
               data-inventory-item={item.id}
-              className={`todo-task-card editorial-todo-card inventory-card account-${item.account} ${draggedId===item.id?'is-inventory-dragging':''} ${targetId===item.id?'is-inventory-drop-target':''}`}
+              className={`todo-task-card editorial-todo-card inventory-card account-${item.account} ${isWhatsappMessage(item)?'is-whatsapp':''} ${draggedId===item.id?'is-inventory-dragging':''} ${targetId===item.id?'is-inventory-drop-target':''}`}
               onDragOver={event=>{
                 if(!canSwap(sourceRef.current,item.id)) return
                 event.preventDefault()
@@ -165,5 +169,16 @@ export function EditorialInventoryBoard({data,members,clients,onCreate,onEdit,on
         </div>
       })}
     </div>
+    {!!outside.length && <details className="editorial-inventory-managed">
+      <summary>Contenuti programmati e archivio</summary>
+      <input className="field" placeholder="Cerca contenuto" value={outsideSearch} onChange={event=>setOutsideSearch(event.target.value)}/>
+      <div className="editorial-inventory-list">
+        {outsideMatches.map(item=><article key={item.id} className={`todo-task-card editorial-todo-card inventory-card account-${item.account} ${isWhatsappMessage(item)?'is-whatsapp':''}`}>
+          <EditorialCardContent item={item} data={data} members={members} clients={clients} inventory onClick={()=>onEdit(item)}/>
+          {item.publishDate && <small className="editorial-managed-date">{item.publishDate.split('-').reverse().join('/')}</small>}
+        </article>)}
+        {!outsideMatches.length && <div className="editorial-inventory-empty">Nessun contenuto trovato.</div>}
+      </div>
+    </details>}
   </section>
 }

@@ -9,6 +9,7 @@ import { EditorialAccountLogo, PlatformPreviewIcon } from '../components/Editori
 import {
   editorialAccountLabel,
   editorialPlatformLabel,
+  isWhatsappMessage,
 } from '../lib/editorialConfig'
 import type { useEditorial } from '../hooks/useEditorial'
 import type { EditorialAccount, EditorialData, EditorialItem } from '../types/editorial'
@@ -107,6 +108,7 @@ export function EditorialPage({
   const [editorOpen,setEditorOpen]=useState(false)
   const [inventoryCreate,setInventoryCreate]=useState(false)
   const previousCreateSignal=useRef(createSignal)
+  const [deleteFromInventory,setDeleteFromInventory]=useState(false)
   const [editing,setEditing]=useState<EditorialItem|null>(null)
   const [newDate,setNewDate]=useState<string|null>(null)
   const [newAccount,setNewAccount]=useState<EditorialAccount|undefined>(undefined)
@@ -164,6 +166,7 @@ export function EditorialPage({
       const found=data.items.find(item=>item.id===session.itemId)
       if(found){
         setEditing(found)
+        setDeleteFromInventory(Boolean(session.inventory))
         setInventoryCreate(false)
         setNewDate(found.publishDate ?? session.date)
         setEditorOpen(true)
@@ -210,6 +213,7 @@ export function EditorialPage({
     const targetDate=date
     const inventory=view==='inventory' && targetDate===null
     setEditing(null)
+    setDeleteFromInventory(false)
     setInventoryCreate(inventory)
     setNewDate(targetDate)
     setNewAccount(presetAccount)
@@ -222,13 +226,14 @@ export function EditorialPage({
     previousCreateSignal.current=createSignal
   },[createSignal])
 
-  function openEdit(item:EditorialItem){
+  function openEdit(item:EditorialItem,fromInventory=false){
+    setDeleteFromInventory(fromInventory)
     setInventoryCreate(false)
     setEditing(item)
     setNewDate(item.publishDate)
     setNewAccount(undefined)
     setEditorOpen(true)
-    writeEditorialEditorSession({mode:'edit',itemId:item.id,date:item.publishDate})
+    writeEditorialEditorSession({mode:'edit',itemId:item.id,date:item.publishDate,inventory:fromInventory})
   }
 
   function closeEditor(){
@@ -282,7 +287,7 @@ export function EditorialPage({
         {overdueItems.length>0 && <section className={`editorial-overdue-panel ${overdueMobileOpen?'is-open':''}`}>
           <button type="button" className="editorial-overdue-mobile-toggle" aria-expanded={overdueMobileOpen} onClick={()=>setOverdueMobileOpen(open=>!open)}>
             <span className="editorial-overdue-mobile-title"><span className="editorial-overdue-dot"/>Scaduti</span>
-            <span className="editorial-overdue-mobile-count">{overdueItems.length}</span>
+            <span className="editorial-overdue-mobile-count">{overdueItems.filter(item=>!isWhatsappMessage(item)).length}</span>
             <ChevronDown size={17} className="editorial-overdue-mobile-chevron"/>
           </button>
           <div className="editorial-overdue-head">
@@ -290,7 +295,7 @@ export function EditorialPage({
               <span className="editorial-overdue-dot"/>
               <h3>Scaduti</h3>
             </div>
-            <span>{overdueItems.length}</span>
+            <span>{overdueItems.filter(item=>!isWhatsappMessage(item)).length}</span>
           </div>
           <div className="editorial-day-content-groups editorial-brand-columns editorial-overdue-columns">
             {(['casaro','autoscuola_susa'] as EditorialAccount[]).map(accountKey=>{
@@ -410,11 +415,11 @@ export function EditorialPage({
       </div> : view==='monthly'
         ? <EditorialMonthlyBoard data={data} clients={clients} actions={actions} onCreate={openCreate} onEdit={openEdit}/>
         : view==='inventory'
-          ? <EditorialInventoryBoard data={data} members={members} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={openEdit} onReorder={actions.reorderInventory}/>
+          ? <EditorialInventoryBoard data={data} members={members} clients={clients} onCreate={accountKey=>openCreate(null,accountKey)} onEdit={item=>openEdit(item,true)} onReorder={actions.reorderInventory}/>
           : <section className="todo-completed-panel editorial-archive-tasklike">
         <div className="todo-completed-head">
           <h3>Archivio</h3>
-          <span>{archiveItems.length}</span>
+          <span>{archiveItems.filter(item=>!isWhatsappMessage(item)).length}</span>
         </div>
         <div className="todo-completed-list">
           {archiveItems.map(item=><EditorialArchiveRow key={item.id} item={item} clients={clients} onClick={()=>openEdit(item)}/>)}
@@ -433,6 +438,7 @@ export function EditorialPage({
     <EditorialItemModal
       open={editorOpen && !inventoryCreate}
       item={editing}
+      allowDelete={deleteFromInventory}
       initialDate={newDate}
       initialAccount={newAccount}
       data={data}
@@ -446,7 +452,7 @@ export function EditorialPage({
 }
 
 function EditorialArchiveRow({item,clients,onClick}:{item:EditorialItem;clients:Client[];onClick:()=>void}) {
-  return <article className={`todo-task-card completed-task-card editorial-todo-card editorial-archive-card account-${item.account} is-published`}>
+  return <article className={`todo-task-card completed-task-card editorial-todo-card editorial-archive-card account-${item.account} ${isWhatsappMessage(item)?'is-whatsapp':''} is-published`}>
     <button className="todo-task-content editorial-todo-content" onClick={onClick}>
       <div className="todo-task-topline editorial-card-topline">
         <h3>{item.title}</h3>

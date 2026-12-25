@@ -278,3 +278,11 @@
   .editorial-stock-column{padding:12px}
   .editorial-view-mode-tabs button{font-size:9px!important}
 }
+
+.editorial-inventory-managed{margin-top:16px;padding:12px;border-radius:16px;background:rgba(255,255,255,.55)}
+.editorial-inventory-managed summary{cursor:pointer;font-size:13px;font-weight:750}
+.editorial-inventory-managed[open] summary{margin-bottom:10px}
+.editorial-inventory-managed input{margin-bottom:12px;width:100%}
+.editorial-managed-date{display:block;color:#777;font-size:11px;padding:0 12px 9px}
+.editorial-todo-card.is-whatsapp{background:#e2f5e8!important;border-left-color:#42a86b!important}
+.editorial-todo-card.is-whatsapp::before{background:#42a86b!important}

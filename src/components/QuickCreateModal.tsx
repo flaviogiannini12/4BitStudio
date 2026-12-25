@@ -1,6 +1,7 @@
-import { useMemo, useState, type FormEvent, type InputHTMLAttributes } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { CalendarClock, CheckSquare2, CircleDollarSign, ImagePlus, UserPlus, UsersRound } from 'lucide-react'
 import { Modal } from './Modal'
+import { closeWithAutosave, formSnapshot } from '../lib/closeAutosave'
 import type { ClientStatus, StudioData } from '../types/studio'
 import type { useStudio } from '../hooks/useStudio'
 import { todayISO } from '../lib/date'
@@ -34,8 +35,20 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
     [data.members],
   )
 
+  const formRef=useRef<HTMLFormElement>(null)
+  const baseline=useRef('')
+  const saveLock=useRef(false)
+  const snapshot=()=>formSnapshot(formRef.current,[logoUrl,servicesValue])
+  useEffect(()=>{baseline.current=snapshot()},[kind])
+  function closeEditor(){
+    if(saveLock.current || saving) return
+    closeWithAutosave(formRef.current,baseline.current,snapshot(),onClose)
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if(saveLock.current || saving) return
+    saveLock.current=true
     const fd = new FormData(e.currentTarget)
     const val = (name: string) => String(fd.get(name) ?? '').trim()
     const nullable = (name: string) => val(name) || null
@@ -91,6 +104,7 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Salvataggio non riuscito')
     } finally {
+      saveLock.current=false
       setSaving(false)
     }
   }
@@ -106,15 +120,15 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
   }
 
   return (
-    <Modal title="Crea nuovo" onClose={onClose} wide>
+    <Modal title="Crea nuovo" onClose={closeEditor} wide>
       <div className="kind-grid kind-grid-five">
         {kinds.map(item => {
           const Icon = item.icon
-          return <button type="button" key={item.id} className={`kind-choice ${kind === item.id ? 'selected' : ''}`} onClick={() => setKind(item.id)}><Icon size={17}/>{item.label}</button>
+          return <button type="button" key={item.id} className={`kind-choice ${kind === item.id ? 'selected' : ''}`} onClick={() => {if(!saving && (item.id===kind || snapshot()===baseline.current)){setKind(item.id)}}}><Icon size={17}/>{item.label}</button>
         })}
       </div>
 
-      <form className="modal-form" onSubmit={submit}>
+      <form ref={formRef} key={kind} className="modal-form" onSubmit={submit}>
         {kind === 'client' && <>
           <label className="logo-upload-field">
             <input type="file" accept="image/*" onChange={e => void chooseLogo(e.target.files?.[0])}/>
@@ -155,7 +169,7 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
         </>}
 
         {error && <div className="alert error">{error}</div>}
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Annulla</button><button className="primary-button" disabled={saving}>{saving ? 'Salvataggio…' : 'Salva'}</button></div>
+        <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>{saving?'Salvataggio…':'Chiudi'}</button></div>
       </form>
     </Modal>
   )

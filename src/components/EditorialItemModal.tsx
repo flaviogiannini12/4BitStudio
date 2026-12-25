@@ -93,6 +93,7 @@ function externalHref(value:string) {
 export function EditorialItemModal({
   open,
   item,
+  allowDelete=false,
   initialDate,
   initialAccount,
   data,
@@ -104,6 +105,7 @@ export function EditorialItemModal({
 }: {
   open:boolean
   item:EditorialItem | null
+  allowDelete?:boolean
   initialDate:string | null
   initialAccount?:EditorialAccount
   data:EditorialData
@@ -139,6 +141,8 @@ export function EditorialItemModal({
   const stepLocks=useRef(new Set<string>())
   const formRef=useRef<HTMLFormElement>(null)
   const lastSavedSnapshot=useRef('')
+  const closeLock=useRef(false)
+  const createdAccounts=useRef(new Set<EditorialAccount>())
   const autosaveTimer=useRef<number|null>(null)
   const autosaveQueue=useRef<Promise<void>>(Promise.resolve())
   const storageKey=item ? `${EDITORIAL_EDIT_DRAFT_PREFIX}${item.id}` : EDITORIAL_DRAFT_KEY
@@ -148,6 +152,8 @@ export function EditorialItemModal({
   useEffect(()=>{
     if(!open) return
     setInventoryOpen(false)
+    closeLock.current=false
+    createdAccounts.current.clear()
     const saved=readEditorialDraft(storageKey)
     const next=saved
       ? (!item && initialAccount ? {...saved,accounts:[initialAccount]} : saved)
@@ -357,6 +363,7 @@ export function EditorialItemModal({
     const task=autosaveQueue.current
       .catch(()=>{})
       .then(async()=>{
+        if(snapshot===lastSavedSnapshot.current) return
         await actions.updateItem(item.id,payload)
         lastSavedSnapshot.current=snapshot
         setLocalError(null)
@@ -365,15 +372,22 @@ export function EditorialItemModal({
     autosaveQueue.current=task.catch(err=>{
       setLocalError(err instanceof Error ? err.message : 'Salvataggio automatico non riuscito')
     })
-    await autosaveQueue.current
+    await task
   }
 
   async function closeEditor() {
-    if(item){
+    if(closeLock.current || saving) return
+    if(!item && draft.title.trim()) { await createNew(); return }
+    if(!item){ onClose(); return }
+    closeLock.current=true
+    setSaving(true)
+    try{
+      if(!draft.title.trim()){setLocalError('Inserisci un titolo prima di chiudere.');return}
       await saveExistingNow()
       if(lastSavedSnapshot.current===JSON.stringify(draft)) clearEditorialDraft(storageKey)
-    }
-    onClose()
+      onClose()
+    }catch(err){setLocalError(err instanceof Error?err.message:'Salvataggio automatico non riuscito. Riprova.')}
+    finally{closeLock.current=false;setSaving(false)}
   }
 
   const stock=item?[]:data.items.filter(row=>!row.publishDate && row.status!=='published' && row.status!=='archived' && draft.accounts.includes(row.account))
@@ -397,14 +411,12 @@ export function EditorialItemModal({
 
   async function submit(event:FormEvent) {
     event.preventDefault()
-    if(saving) return
-    if(!draft.title.trim() || !draft.platforms.length || !draft.accounts.length) return
+    await closeEditor()
+  }
 
-    if(item){
-      await saveExistingNow()
-      return
-    }
-
+  async function createNew() {
+    if(closeLock.current || saving || !draft.title.trim() || !draft.platforms.length || !draft.accounts.length) return
+    closeLock.current=true
     setSaving(true)
     setLocalError(null)
     try{
@@ -419,15 +431,18 @@ export function EditorialItemModal({
         publishTime:draft.publishTime || '18:00',
       }
 
-      await Promise.all(draft.accounts.map((account,index)=>
-        actions.createItem({...sharedPayload,account,sortOrder:Date.now()+index})
-      ))
+      for(const [index,account] of draft.accounts.entries()){
+        if(createdAccounts.current.has(account)) continue
+        await actions.createItem({...sharedPayload,account,sortOrder:Date.now()+index})
+        createdAccounts.current.add(account)
+      }
 
       clearEditorialDraft()
       onClose()
     }catch(err){
       setLocalError(err instanceof Error ? err.message : 'Creazione non riuscita')
     }finally{
+      closeLock.current=false
       setSaving(false)
     }
   }
@@ -455,14 +470,20 @@ export function EditorialItemModal({
   }
 
   async function removeItem() {
-    if(!item || !window.confirm(`Eliminare definitivamente "${item.title}"?`)) return
+    if(!item || !allowDelete || saving || closeLock.current) return
+    if(!window.confirm(`Sei sicuro di voler eliminare "${item.title}"?`)) return
+    if(!window.confirm('Confermi la cancellazione definitiva? Il contenuto e le relative lavorazioni non saranno recuperabili.')) return
+    closeLock.current=true
     setSaving(true)
+    if(autosaveTimer.current!==null){window.clearTimeout(autosaveTimer.current);autosaveTimer.current=null}
     try{
-      await actions.deleteItem(item.id)
+      await autosaveQueue.current
+      await actions.deleteItem(item.id,'inventory')
+      clearEditorialDraft(storageKey)
       onClose()
-    }finally{
-      setSaving(false)
-    }
+    }catch(error){setLocalError(error instanceof Error?error.message:'Eliminazione non riuscita.')}
+    finally{closeLock.current=false;setSaving(false)}
+
   }
 
   return <div className="task-editor-backdrop editorial-modal-backdrop">
@@ -634,10 +655,10 @@ export function EditorialItemModal({
       </div>
 
       <div className="task-editor-actions editorial-editor-actions-v5" style={{flexWrap:'wrap'}}>
-        {item ? <button type="button" className="danger-button" disabled={saving} onClick={()=>void removeItem()}><Trash2 size={15}/> Elimina</button> : <button type="button" disabled={saving} aria-expanded={inventoryOpen} aria-controls="inventory-picker" onClick={()=>setInventoryOpen(value=>!value)} style={{display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:700,padding:'10px 0',color:'#343438'}}><Boxes size={15}/> Inventario</button>}
+        {item ? (allowDelete && <button type="button" className="danger-button" disabled={saving} onClick={()=>void removeItem()}><Trash2 size={15}/> Elimina</button>) : <button type="button" disabled={saving} aria-expanded={inventoryOpen} aria-controls="inventory-picker" onClick={()=>setInventoryOpen(value=>!value)} style={{display:'flex',alignItems:'center',gap:5,fontSize:12,fontWeight:700,padding:'10px 0',color:'#343438'}}><Boxes size={15}/> Inventario</button>}
         <div>
-          <button type="button" className="secondary-button" onClick={()=>void closeEditor()} disabled={saving}>Chiudi</button>
-          {!item && <button className="primary-button" disabled={saving || !draft.title.trim() || !draft.platforms.length}>{saving ? 'Salvataggio…' : 'Aggiungi'}</button>}
+          <button type="button" className="secondary-button" onClick={()=>void closeEditor()} disabled={saving}>{saving?'Salvataggio…':'Chiudi'}</button>
+
         </div>
       </div>
     </form>
