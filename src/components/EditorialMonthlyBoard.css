@@ -108,7 +108,7 @@
   .editorial-monthly-controls{width:100%;justify-content:flex-start;gap:9px}
   .editorial-month-pager{flex:1}
   .editorial-month-pager>label{min-width:100px;flex:1}
-  .editorial-excel-buttons{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .editorial-monthly-shell .editorial-excel-buttons{display:none!important}
   .editorial-excel-button{min-width:0}
   .editorial-monthly-intro{font-size:10px}
   .editorial-month-panel{padding:12px;overflow-x:auto;overscroll-behavior-x:contain}
