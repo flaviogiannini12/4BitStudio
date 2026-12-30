@@ -15,12 +15,25 @@ interface AccessRow {
 
 export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCreate?:boolean;refreshSignal?:number}={}) {
   const [rows, setRows] = useState<AccessRow[]>([])
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width:760px)').matches)
   const [expanded, setExpanded] = useState(false)
   const collapseAfterSave = useRef(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<AccessRow | null>(null)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width:760px)')
+    const update = () => setIsMobile(query.matches)
+    query.addEventListener('change', update)
+    update()
+    return () => query.removeEventListener('change', update)
+  }, [])
+
+  // On desktop the complete vault is always visible, as in the original layout.
+  // Keep the content open if the viewport changes while an edit is in progress.
+  const panelOpen = !isMobile || expanded || formOpen
 
   async function load() {
     if (!supabase) return
@@ -62,7 +75,7 @@ export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCrea
   },setError,load)
   function closeEditor(){collapseAfterSave.current=false;void save(true)}
   function toggleExpanded(){
-    if(!expanded){setExpanded(true);return}
+    if(!panelOpen){setExpanded(true);return}
     if(formOpen){collapseAfterSave.current=true;void save(true);return}
     setVisible({})
     setExpanded(false)
@@ -76,12 +89,14 @@ export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCrea
   }
 
   return <section className="section-block compact-block studio-access-block">
-    <div className={`section-heading studio-access-heading${expanded?' is-expanded':''}`}>
-      <h2 className="studio-access-title-wrap"><button type="button" className="studio-access-toggle" aria-expanded={expanded} aria-controls="studio-access-panel" onClick={toggleExpanded}><span>Accessi 4Bit Studio</span><ChevronDown size={20} aria-hidden="true"/></button></h2>
-      {!hideCreate && expanded && cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={() => { setEditing(null); setFormOpen(true) }}><Plus size={14}/> Nuovo accesso</button>}
+    <div className={isMobile?`section-heading studio-access-heading${panelOpen?' is-expanded':''}`:'section-heading'}>
+      {isMobile
+        ? <h2 className="studio-access-title-wrap"><button type="button" className="studio-access-toggle" aria-expanded={panelOpen} aria-controls="studio-access-panel" onClick={toggleExpanded}><span>Accessi 4Bit Studio</span><ChevronDown size={20} aria-hidden="true"/></button></h2>
+        : <div><p className="eyebrow">Riservato</p><h2>Accessi 4Bit Studio</h2></div>}
+      {!hideCreate && panelOpen && cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={() => { setEditing(null); setFormOpen(true) }}><Plus size={14}/> Nuovo accesso</button>}
     </div>
-    <div id="studio-access-panel" hidden={!expanded}>
-    {expanded && <>
+    <div id="studio-access-panel" hidden={!panelOpen}>
+    {panelOpen && <>
     {!cloudEnabled && <div className="access-cloud-note">Le password non vengono salvate nel localStorage. Collega Supabase per usare il Vault sicuro.</div>}
 
     {formOpen && cloudEnabled && <form ref={formRef} key={editing?.id ?? 'new'} className="access-form" onChange={schedule} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))void save()}} onSubmit={event=>{event.preventDefault();closeEditor()}}>
