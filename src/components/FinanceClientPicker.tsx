@@ -26,7 +26,7 @@ export function FinanceClientPicker({clients,value,onChange,multiple=false,allow
   const [expanded,setExpanded]=useState(false)
   const ordered=[...clients].filter(client=>value.includes(client.id) || (client.status!=='archived' && client.status!=='lead')).sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0))
   const choices=[...ordered.filter(client=>value.includes(client.id)),...ordered.filter(client=>!value.includes(client.id))]
-  const limit=Math.max(4,value.length)
+  const limit=Math.max(multiple?3:4,value.length)
   const shown=expanded?choices:choices.slice(0,limit)
   return <section className="compensation-picker-card finance-client-picker">
     <span className="compensation-picker-label">{multiple?'Lavori / clienti':'Cliente / lavoro'}</span>

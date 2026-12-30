@@ -1,13 +1,17 @@
-.finance-record-form{gap:12px}
-.finance-record-form .compensation-editor{gap:12px}
-.finance-record-form .compensation-picker-grid{grid-template-columns:1fr;gap:10px}
-.finance-record-form .compensation-picker-card{padding:12px 14px;gap:8px;border-radius:16px}
+
+.modal-card:has(.finance-record-form){padding:20px;scrollbar-width:none}
+.modal-card:has(.finance-record-form)::-webkit-scrollbar{display:none}
+.modal-card:has(.finance-record-form) .modal-head{margin-bottom:13px}
+.finance-record-form,.finance-record-form .compensation-editor{gap:9px}
+.finance-record-form .compensation-picker-grid{grid-template-columns:1fr;gap:8px}
+.finance-record-form .compensation-picker-card{padding:10px 12px;gap:7px;border-radius:16px}
 .finance-record-form .compensation-picker-label{font-size:.77rem;letter-spacing:.045em}
-.finance-record-form .compensation-client-chips,.finance-record-form .compensation-team-chips{align-items:center;gap:8px}
-.finance-record-form .compensation-client-chip,.finance-record-form .compensation-team-chip{min-height:36px;font-size:.8rem}
-.finance-record-form .compensation-more-clients{min-height:34px;font-size:.76rem;flex-shrink:0}
-.finance-record-form .form-field>span{font-size:.73rem;letter-spacing:.04em}
-.finance-record-form input.field,.finance-record-form select.field{min-height:42px}
-.finance-record-form textarea.field{min-height:60px}
-.finance-record-form .modal-actions{margin-top:5px}
-@media(max-width:760px){.finance-record-form,.finance-record-form .compensation-editor{gap:10px}.finance-record-form .compensation-picker-card{padding:11px 12px}.finance-record-form .compensation-picker-label{font-size:10px}.finance-record-form .compensation-client-chip,.finance-record-form .compensation-team-chip{min-height:34px;font-size:10px}.finance-record-form .form-field>span{font-size:10px}.finance-record-form .field-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.finance-record-form .compensation-client-chips,.finance-record-form .compensation-team-chips{align-items:center;gap:6px}
+.finance-record-form .compensation-client-chip,.finance-record-form .compensation-team-chip{min-height:32px;font-size:.78rem;padding-top:4px;padding-bottom:4px}
+.finance-record-form .compensation-team-avatar{width:23px;height:23px;flex-basis:23px}
+.finance-record-form .compensation-more-clients{min-height:30px;font-size:.75rem;flex-shrink:0}
+.finance-record-form .form-field>span{font-size:.73rem;letter-spacing:.04em;margin-bottom:5px}
+.finance-record-form input.field,.finance-record-form select.field{min-height:40px;padding-top:9px;padding-bottom:9px}
+.finance-record-form textarea.field{height:52px;min-height:52px;padding-top:9px;padding-bottom:9px}
+.finance-record-form .modal-actions{margin-top:4px;position:sticky;bottom:0;background:#f1eeef;padding-top:10px;padding-bottom:2px;z-index:2}
+@media(max-width:760px){.modal-card:has(.finance-record-form){padding:16px}.finance-record-form,.finance-record-form .compensation-editor{gap:10px}.finance-record-form .compensation-picker-card{padding:11px 12px}.finance-record-form .compensation-picker-label{font-size:10px}.finance-record-form .compensation-client-chip,.finance-record-form .compensation-team-chip{min-height:34px;font-size:10px}.finance-record-form .form-field>span{font-size:10px}.finance-record-form .field-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
