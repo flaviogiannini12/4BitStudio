@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cloudEnabled, supabase } from '../lib/supabase'
 import { useCredentialAutosave } from '../lib/useCredentialAutosave'
 
@@ -15,6 +15,8 @@ interface AccessRow {
 
 export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCreate?:boolean;refreshSignal?:number}={}) {
   const [rows, setRows] = useState<AccessRow[]>([])
+  const [expanded, setExpanded] = useState(false)
+  const collapseAfterSave = useRef(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<AccessRow | null>(null)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
@@ -49,8 +51,22 @@ export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCrea
     if(error) throw new Error(error.message)
     if(typeof data!=='string' || !data) throw new Error('Salvataggio non confermato dal server.')
     return data
-  },()=>{setFormOpen(false);setEditing(null)},setError,load)
-  function closeEditor(){void save(true)}
+  },()=>{
+    setFormOpen(false)
+    setEditing(null)
+    if(collapseAfterSave.current){
+      collapseAfterSave.current=false
+      setVisible({})
+      setExpanded(false)
+    }
+  },setError,load)
+  function closeEditor(){collapseAfterSave.current=false;void save(true)}
+  function toggleExpanded(){
+    if(!expanded){setExpanded(true);return}
+    if(formOpen){collapseAfterSave.current=true;void save(true);return}
+    setVisible({})
+    setExpanded(false)
+  }
 
   async function remove(id: string) {
     if (!supabase || !window.confirm('Eliminare questo accesso interno?')) return
@@ -60,11 +76,12 @@ export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCrea
   }
 
   return <section className="section-block compact-block studio-access-block">
-    <div className="section-heading">
-      <div><p className="eyebrow">Riservato</p><h2>Accessi 4Bit Studio</h2></div>
-      {!hideCreate && cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={() => { setEditing(null); setFormOpen(true) }}><Plus size={14}/> Nuovo accesso</button>}
+    <div className={`section-heading studio-access-heading${expanded?' is-expanded':''}`}>
+      <h2 className="studio-access-title-wrap"><button type="button" className="studio-access-toggle" aria-expanded={expanded} aria-controls="studio-access-panel" onClick={toggleExpanded}><span>Accessi 4Bit Studio</span><ChevronDown size={20} aria-hidden="true"/></button></h2>
+      {!hideCreate && expanded && cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={() => { setEditing(null); setFormOpen(true) }}><Plus size={14}/> Nuovo accesso</button>}
     </div>
-
+    <div id="studio-access-panel" hidden={!expanded}>
+    {expanded && <>
     {!cloudEnabled && <div className="access-cloud-note">Le password non vengono salvate nel localStorage. Collega Supabase per usare il Vault sicuro.</div>}
 
     {formOpen && cloudEnabled && <form ref={formRef} key={editing?.id ?? 'new'} className="access-form" onChange={schedule} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))void save()}} onSubmit={event=>{event.preventDefault();closeEditor()}}>
@@ -90,6 +107,8 @@ export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCrea
         <div className="access-row-actions"><button className="icon-button tiny" disabled={formOpen || saving} onClick={() => {setEditing(row);setFormOpen(true)}}><Pencil size={13}/></button><button className="icon-button tiny" disabled={formOpen || saving} onClick={() => void remove(row.id)}><Trash2 size={13}/></button></div>
       </article>)}
       {cloudEnabled && !rows.length && <div className="empty-inline">Nessun accesso interno registrato.</div>}
+    </div>
+    </>}
     </div>
   </section>
 }
