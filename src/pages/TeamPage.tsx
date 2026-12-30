@@ -80,7 +80,7 @@ export function TeamPage({ data, actions, onNew: _onNew }: { data: StudioData; a
 
   return <div className="team-page-stack">
     <section className="section-block compact-block">
-      <div className="section-heading"><div><p className="eyebrow">Dall'Excel</p><h2>Compensi team</h2></div><div className="inline-actions"><strong className="stats-total">{money(data.compensations.reduce((s,c) => s+c.amount,0))}</strong><button className="secondary-button" onClick={() => setEditor({kind:'compensation',record:null})}><Plus size={14}/> Aggiungi</button></div></div>
+      <div className="section-heading"><div><p className="eyebrow">Dall'Excel</p><h2>Stipendi team</h2></div><div className="inline-actions"><strong className="stats-total">{money(data.compensations.reduce((s,c) => s+c.amount,0))}</strong><button className="secondary-button" onClick={() => setEditor({kind:'compensation',record:null})}><Plus size={14}/> Aggiungi</button></div></div>
       <div className="compensation-grid">
         {compensationByMember.map(({member,total,paid}) => <div className={`compensation-card ${memberToneClass(member.name)}`} key={member.id}>
           <div className={`team-avatar small ${memberToneClass(member.name)}`}>{member.name.slice(0,2).toUpperCase()}</div>
@@ -88,7 +88,7 @@ export function TeamPage({ data, actions, onNew: _onNew }: { data: StudioData; a
         </div>)}
       </div>
       <div className="compensation-history">
-        {sortedCompensations.map(c => <button type="button" className="compensation-history-row" key={c.id} onClick={() => setEditor({kind:'compensation',record:c})}><div><strong>{c.memberName}</strong><small>{compensationClientNames(c)} · {c.compensationType === 'salary_recurring' ? 'Stipendio ricorrente' : 'Compenso'}{c.description ? ' · ' + c.description : ''}</small></div><b>{money(c.amount)}</b><span>{c.status}</span></button>)}
+        {sortedCompensations.map(c => <button type="button" className="compensation-history-row" key={c.id} onClick={() => setEditor({kind:'compensation',record:c})}><div><strong>{c.memberName}</strong><small>{compensationClientNames(c)} · Stipendio{c.description && !['Stipendio','Stipendio ricorrente','Compenso'].includes(c.description) ? ' · ' + c.description : ''}</small></div><b>{money(c.amount)}</b>{!['pagato','paid','saldato','restituito'].includes(c.status.trim().toLowerCase()) && <span>{c.status}</span>}</button>)}
       </div>
     </section>
 

@@ -316,7 +316,7 @@ export const cloudRepo = {
       entry_date:comp.paid_at ? String(comp.paid_at).slice(0,10) : (comp.entry_date || String(comp.created_at).slice(0,10)),
       direction:'expense',
       client_id:comp.client_id || comp.client_ids?.[0] || null,
-      description:`${comp.compensation_type === 'salary_recurring' ? 'Stipendio pagato' : 'Compenso pagato'} · ${comp.member_name || 'Collaboratore'}${comp.description ? ' — ' + comp.description : ''}`,
+      description:`Stipendio pagato · ${comp.member_name || 'Collaboratore'}${comp.description ? ' — ' + comp.description : ''}`,
       amount:Number(comp.amount ?? 0),
       status:'Pagato',
       category:'Stipendi / compensi',

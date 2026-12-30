@@ -48,7 +48,7 @@ function syncLocalCompensationLedger(entries:LedgerEntry[], compensation:Compens
     entryDate:compensation.paidAt ? compensation.paidAt.slice(0,10) : (compensation.entryDate ?? new Date().toLocaleDateString('en-CA')),
     direction:'expense',
     clientId:compensation.clientId ?? compensation.clientIds[0] ?? null,
-    description:`${compensation.compensationType === 'salary_recurring' ? 'Stipendio pagato' : 'Compenso pagato'} · ${compensation.memberName || 'Collaboratore'}${compensation.description ? ' — ' + compensation.description : ''}`,
+    description:`Stipendio pagato · ${compensation.memberName || 'Collaboratore'}${compensation.description ? ' — ' + compensation.description : ''}`,
     amount:compensation.amount,
     status:'Pagato',
     category:'Stipendi / compensi',
@@ -470,9 +470,10 @@ export function useStudio(user: User | null, ready: boolean) {
     },
 
     async createCompensation(input: CompensationInput) {
-      const paidAt=paidCompensationStatus(input.status ?? '') ? (input.paidAt ?? new Date().toISOString()) : null
+      const status='Pagato'
+      const paidAt=input.paidAt ?? (input.entryDate ? new Date(input.entryDate + 'T12:00:00Z').toISOString() : new Date().toISOString())
       if (cloudEnabled && user) return protect(async () => {
-        const compensation=await cloudRepo.createCompensation({...input,paidAt})
+        const compensation=await cloudRepo.createCompensation({...input,status,paidAt})
         await cloudRepo.syncCompensationLedger(compensation.id)
         await reload(true)
       })
@@ -487,7 +488,7 @@ export function useStudio(user: User | null, ready: boolean) {
         compensationType:input.compensationType ?? 'one_off',
         description:input.description,
         amount:input.amount,
-        status:input.status ?? '',
+        status,
         notes:input.notes ?? '',
       }
       saveLocal(current => ({ ...current, compensations:[...current.compensations,value], ledgerEntries:syncLocalCompensationLedger(current.ledgerEntries,value) }))

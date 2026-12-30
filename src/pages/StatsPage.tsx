@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from 'react'
 import { countdownLabel, money, todayISO } from '../lib/date'
 import type { StudioData } from '../types/studio'
+import { invoiceGross as grossAmount, invoiceTax as taxAmount, invoiceNet as netAmount, paymentTaxDate, studioDay } from '../lib/finance'
 
 const MONTHS = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic']
 
@@ -50,16 +51,12 @@ function diffDays(from: string, to: string) {
   return Math.max(0,(b.getTime()-a.getTime())/86400000)
 }
 
-const roundMoney = (value:number) => Math.round(value * 100) / 100
-const grossAmount = (amount:number, invoiced?:boolean) => invoiced ? roundMoney(amount * 1.04 + 2) : amount
-const taxAmount = (amount:number, invoiced?:boolean) => invoiced ? roundMoney(grossAmount(amount,true) * .60) : 0
-const netAmount = (amount:number, invoiced?:boolean) => invoiced ? roundMoney(grossAmount(amount,true) * .40) : amount
 
 export function StatsPage({ data, mode = 'team', overviewAside }: { data: StudioData; mode?: 'financial' | 'team'; overviewAside?: ReactNode }) {
   const today = todayISO()
   const now = new Date()
-  const year = now.getFullYear()
-  const currentMonth = monthKey(now)
+  const year = Number(studioDay().slice(0,4))
+  const currentMonth = studioDay().slice(0,7)
   const yearPrefix = String(year)
 
   const activeClients = data.clients.filter(client => client.status !== 'archived' && client.status !== 'lead')
@@ -75,17 +72,17 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
   const avgAnnualizedRecurrence = activeRecurrences.length ? annualRecurring / activeRecurrences.length : 0
 
 
-  const paidThisYearRows = paid.filter(payment => payment.paidAt?.startsWith(yearPrefix))
+  const paidThisYearRows = paid.filter(payment => paymentTaxDate(payment).startsWith(yearPrefix))
   const paidThisYear = paidThisYearRows.reduce((sum,payment) => sum + grossAmount(payment.amount,payment.invoiced), 0)
-  const taxesThisYear = paidThisYearRows.reduce((sum,payment) => sum + taxAmount(payment.amount,payment.invoiced), 0)
+  const taxesThisYear = paidThisYearRows.reduce((sum,payment) => sum + taxAmount(payment.amount,payment.invoiced,paymentTaxDate(payment)), 0)
 
   const totalGrossPaid = paid.reduce((sum,payment) => sum + grossAmount(payment.amount,payment.invoiced),0)
   const invoicedPaid = paid.filter(payment => payment.invoiced)
   const nonInvoicedPaid = paid.filter(payment => !payment.invoiced)
   const invoicedGrossPaid = invoicedPaid.reduce((sum,payment) => sum + grossAmount(payment.amount,true),0)
   const nonInvoicedGrossPaid = nonInvoicedPaid.reduce((sum,payment) => sum + payment.amount,0)
-  const totalTaxesEstimated = invoicedPaid.reduce((sum,payment) => sum + taxAmount(payment.amount,true),0)
-  const invoicedNetPaid = invoicedPaid.reduce((sum,payment) => sum + netAmount(payment.amount,true),0)
+  const totalTaxesEstimated = invoicedPaid.reduce((sum,payment) => sum + taxAmount(payment.amount,true,paymentTaxDate(payment)),0)
+  const invoicedNetPaid = invoicedPaid.reduce((sum,payment) => sum + netAmount(payment.amount,true,paymentTaxDate(payment)),0)
   const totalNetAvailable = nonInvoicedGrossPaid + invoicedNetPaid
   const invoicedShare = totalGrossPaid ? invoicedGrossPaid / totalGrossPaid * 100 : 0
   const nonInvoicedShare = totalGrossPaid ? nonInvoicedGrossPaid / totalGrossPaid * 100 : 0
@@ -116,7 +113,7 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
     const date=new Date(year,now.getMonth()-2+index,1)
     const key=monthKey(date)
     const paidValue=paid
-      .filter(payment=>payment.paidAt?.startsWith(key))
+      .filter(payment=>paymentTaxDate(payment).startsWith(key))
       .reduce((sum,payment)=>sum+grossAmount(payment.amount,payment.invoiced),0)
     return {
       key,
@@ -145,7 +142,7 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
 
   const yearMonths=Array.from({length:12},(_,index)=>{
     const key=`${year}-${String(index+1).padStart(2,'0')}`
-    const paidValue=paid.filter(payment=>payment.paidAt?.startsWith(key)).reduce((sum,payment)=>sum+grossAmount(payment.amount,payment.invoiced),0)
+    const paidValue=paid.filter(payment=>paymentTaxDate(payment).startsWith(key)).reduce((sum,payment)=>sum+grossAmount(payment.amount,payment.invoiced),0)
     const expenseValue=data.ledgerEntries.filter(entry=>entry.direction==='expense' && entry.entryDate?.startsWith(key)).reduce((sum,entry)=>sum+entry.amount,0)
     return {label:MONTHS[index],paid:paidValue,expense:expenseValue,isFuture:index>now.getMonth()}
   })
@@ -269,8 +266,8 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
         <MoneyMetric icon={CircleDollarSign} label="Lordo totale incassato" value={money(totalGrossPaid)} positive sub="fatturato + non fatturato"/>
         <MoneyMetric icon={ReceiptText} label="Lordo fatturato" value={money(invoicedGrossPaid)} sub={pct(invoicedShare)+' del lordo totale'}/>
         <MoneyMetric icon={Banknote} label="Non fatturato" value={money(nonInvoicedGrossPaid)} sub={pct(nonInvoicedShare)+' del lordo totale'}/>
-        <MoneyMetric icon={Landmark} label="Tasse stimate" value={money(totalTaxesEstimated)} sub="60% del lordo fatturato"/>
-        <MoneyMetric icon={WalletCards} label="Netto fatturato" value={money(invoicedNetPaid)} positive sub="40% del lordo fatturato"/>
+        <MoneyMetric icon={Landmark} label="Tasse stimate" value={money(totalTaxesEstimated)} sub="60% fino al 2026 · 40% dal 2027"/>
+        <MoneyMetric icon={WalletCards} label="Netto fatturato" value={money(invoicedNetPaid)} positive sub="40% fino al 2026 · 60% dal 2027"/>
         <MoneyMetric icon={TrendingUp} label="Netto complessivo" value={money(totalNetAvailable)} positive sub="non fatturato + netto fatturato"/>
       </div>
       <div className="stats-gross-split">
@@ -282,7 +279,7 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
           <span className="invoiced" style={{width:`${invoicedShare}%`}}/>
           <span className="non-invoiced" style={{width:`${nonInvoicedShare}%`}}/>
         </div>
-        <small>La stima fiscale usa la regola impostata nel CRM: 60% del lordo fatturato; netto fatturato 40%.</small>
+        <small>Stima fiscale per data d’incasso: 60% del lordo fatturato fino al 31/12/2026, 40% dal 01/01/2027.</small>
       </div>
     </section>
 

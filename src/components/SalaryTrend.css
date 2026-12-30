@@ -35,3 +35,9 @@
   .salary-year-table{min-width:730px}
   .salary-chart-svg{min-width:650px}
 }
+
+.salary-history-groups .compensation-transaction{grid-template-columns:38px minmax(0,1fr) auto auto}
+@media(max-width:700px){
+  .salary-history-groups .compensation-transaction{grid-template-columns:34px minmax(0,1fr) auto}
+}
+.compensation-history-row:not(:has(>span)){grid-template-columns:minmax(0,1fr) auto}

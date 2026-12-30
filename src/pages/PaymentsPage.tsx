@@ -20,25 +20,18 @@ import { RecordEditorModal } from '../components/RecordEditorModal'
 import { memberToneClass } from '../lib/memberTone'
 import { SalaryTrend } from '../components/SalaryTrend'
 import { StatsPage } from './StatsPage'
+import { expectedReceiptDay, invoiceContribution, invoiceGross, invoiceNet, paymentTaxDate, studioDay } from '../lib/finance'
 
 type Actions = ReturnType<typeof useStudio>['actions']
 type Tab = 'income' | 'compensations' | 'recurrences' | 'movements' | 'statistics'
 type MobileTab = 'statistics' | 'upcoming'
 type EditorKind = 'payment' | 'recurrence' | 'ledger' | 'deadline' | 'compensation' | 'debt'
 
-function monthKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`
-}
-
 function statusIsPaid(status: string) {
   const value = status.trim().toLowerCase()
   return value === 'pagato' || value === 'paid' || value === 'saldato' || value === 'restituito'
 }
 
-const roundMoney = (value:number) => Math.round(value * 100) / 100
-const invoiceContribution = (amount:number) => roundMoney(amount * .04)
-const invoiceGross = (amount:number, invoiced?:boolean) => invoiced ? roundMoney(amount + invoiceContribution(amount) + 2) : amount
-const invoiceNet = (amount:number, invoiced?:boolean) => invoiced ? roundMoney(invoiceGross(amount,true) * .40) : amount
 
 export function PaymentsPage({
   data,
@@ -55,7 +48,7 @@ export function PaymentsPage({
   const [debtArchiveOpen,setDebtArchiveOpen] = useState(false)
 
   const today = todayISO()
-  const currentMonth = monthKey(new Date())
+  const currentMonth = studioDay().slice(0,7)
   const clients = data.clients ?? []
   const payments = data.payments ?? []
   const recurrences = data.recurrences ?? []
@@ -78,11 +71,11 @@ export function PaymentsPage({
   const paidPayments = payments.filter(p => p.status === 'paid')
   const overduePayments = pendingPayments.filter(p => p.dueDate < today)
   const pendingTotal = pendingPayments.reduce((sum,p) => sum+invoiceGross(p.amount,p.invoiced),0)
-  const pendingNet = pendingPayments.reduce((sum,p) => sum+invoiceNet(p.amount,p.invoiced),0)
+  const pendingNet = pendingPayments.reduce((sum,p) => sum+invoiceNet(p.amount,p.invoiced,paymentTaxDate(p)),0)
   const overdueTotal = overduePayments.reduce((sum,p) => sum+invoiceGross(p.amount,p.invoiced),0)
-  const paidThisMonthRows = paidPayments.filter(p => p.paidAt?.startsWith(currentMonth))
+  const paidThisMonthRows = paidPayments.filter(p => paymentTaxDate(p).startsWith(currentMonth))
   const paidThisMonth = paidThisMonthRows.reduce((sum,p) => sum+invoiceGross(p.amount,p.invoiced),0)
-  const paidThisMonthNet = paidThisMonthRows.reduce((sum,p) => sum+invoiceNet(p.amount,p.invoiced),0)
+  const paidThisMonthNet = paidThisMonthRows.reduce((sum,p) => sum+invoiceNet(p.amount,p.invoiced,paymentTaxDate(p)),0)
   const openDebts = debts.filter(d => d.status === 'open')
   const openDebtsTotal = openDebts.reduce((sum,d) => sum+d.amount,0)
 
@@ -175,7 +168,7 @@ export function PaymentsPage({
           </div>
           <div className="payment-date"><small>Data</small><strong>{formatShortDate(p.dueDate)}</strong></div>
           {p.invoiced
-            ? <div className="payment-amount payment-amount-invoiced"><small>Lordo</small><strong>{money(invoiceGross(p.amount,true))}</strong><span>Netto {money(invoiceNet(p.amount,true))}</span></div>
+            ? <div className="payment-amount payment-amount-invoiced"><small>Lordo</small><strong>{money(invoiceGross(p.amount,true))}</strong><span>Netto {money(invoiceNet(p.amount,true,paymentTaxDate(p)))}</span></div>
             : <div className="payment-amount">{money(p.amount)}</div>}
           <div className="row-actions">
             {p.status === 'pending'
@@ -237,7 +230,7 @@ export function PaymentsPage({
               {group.rows.map(compensation => <article className="economy-record-row compensation-transaction is-done" key={compensation.id}>
                 <span className="economy-record-icon"><WalletCards size={17}/></span>
                 <div className="economy-record-main">
-                  <strong>{compensation.compensationType === 'salary_recurring' ? 'Stipendio ricorrente' : 'Stipendio'}{compensation.description ? ' · ' + compensation.description : ''}</strong>
+                  <strong>Stipendio{compensation.description && !['Stipendio','Stipendio ricorrente','Compenso'].includes(compensation.description) ? ' · ' + compensation.description : ''}</strong>
                   <span>{compensationClients(compensation)}</span>
                   <small>{compensation.paidAt ? formatShortDate(compensation.paidAt.slice(0,10)) : compensation.entryDate ? formatShortDate(compensation.entryDate) : 'Data non indicata'}</small>
                 </div>
@@ -259,7 +252,7 @@ export function PaymentsPage({
         <div className="recurrence-grid">
           {recurrences.map(r => <article className={`recurrence-card ${r.active ? '' : 'inactive'}`} key={r.id}>
             <div className="recurrence-icon"><CalendarClock size={20}/></div>
-            <div className="recurrence-head"><div><p>{client(r.clientId)}</p><h3>{r.label}</h3>{r.invoiced && <span className="invoice-chip">✓ Fatturato</span>}</div><div className="recurrence-head-amount"><small>{r.invoiced ? 'Lordo fattura' : 'Importo'}</small><strong>{money(invoiceGross(r.amount,r.invoiced))}</strong>{r.invoiced && <span>Netto {money(invoiceNet(r.amount,true))}</span>}</div></div>
+            <div className="recurrence-head"><div><p>{client(r.clientId)}</p><h3>{r.label}</h3>{r.invoiced && <span className="invoice-chip">✓ Fatturato</span>}</div><div className="recurrence-head-amount"><small>{r.invoiced ? 'Lordo fattura' : 'Importo'}</small><strong>{money(invoiceGross(r.amount,r.invoiced))}</strong>{r.invoiced && <span>Netto {money(invoiceNet(r.amount,true,expectedReceiptDay(r.nextDueDate)))}</span>}</div></div>
             {r.invoiced && <div className="recurrence-tax-line"><span>Base {money(r.amount)}</span><span>4% +{money(invoiceContribution(r.amount))}</span><span>Bollo +{money(2)}</span></div>}
             <div className="recurrence-data"><div><small>Frequenza</small><strong>{r.intervalMonths === 1 ? 'Mensile' : r.intervalMonths === 3 ? 'Trimestrale' : r.intervalMonths === 6 ? 'Semestrale' : r.intervalMonths === 12 ? 'Annuale' : `Ogni ${r.intervalMonths} mesi`}</strong></div><div><small>Prossima</small><strong>{countdownLabel(r.nextDueDate)}</strong></div></div>
             <div className="card-actions"><button className="secondary-button" onClick={() => void actions.updateRecurrence(r.id,{active:!r.active})}>{r.active ? <><PauseCircle size={14}/> Pausa</> : <><PlayCircle size={14}/> Riattiva</>}</button><button className="icon-button tiny" onClick={() => setEditor({kind:'recurrence',record:r})}><Pencil size={13}/></button></div>
@@ -322,7 +315,7 @@ export function PaymentsPage({
             const linkedDebt=m.debtId ? debts.find(d=>d.id===m.debtId) : null
             const linkedSource=Boolean(linkedPayment || linkedCompensation || linkedDebt)
             const sourceLabel=linkedPayment ? 'Da incasso' : linkedCompensation ? 'Da compenso' : linkedDebt ? 'Da debito' : m.status
-            const sourceNote=linkedPayment ? 'Incasso collegato' : linkedCompensation ? 'Compenso collegato' : linkedDebt ? 'Debito collegato' : m.category
+            const sourceNote=linkedPayment ? 'Incasso collegato' : linkedCompensation ? 'Stipendio collegato' : linkedDebt ? 'Debito collegato' : m.category
             return <button
               type="button"
               className={`ledger-row ledger-row-edit ${linkedSource ? 'linked-payment' : ''}`}

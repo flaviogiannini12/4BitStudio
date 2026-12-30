@@ -10,6 +10,7 @@ import { imageFileToDataUrl } from '../lib/image'
 import { isMobileClientReadOnly } from '../lib/mobileReadOnly'
 import { clientChipStyle } from '../lib/clientTone'
 import { memberToneClass } from '../lib/memberTone'
+import { expectedReceiptDay, invoiceContribution as calculateContribution, invoiceGross as calculateGross, invoiceNet as calculateNet, studioDay, taxRate } from '../lib/finance'
 
 type Actions = ReturnType<typeof useStudio>['actions']
 type Kind = 'client' | 'payment' | 'recurrence' | 'ledger' | 'deadline' | 'compensation' | 'debt' | 'maintenance' | 'member'
@@ -36,6 +37,8 @@ export function RecordEditorModal({
   const [servicesValue,setServicesValue] = useState(() => kind === 'client' ? (((record as Client | null)?.services ?? []).join(', ')) : '')
   const [invoiceEnabled,setInvoiceEnabled] = useState(() => (kind === 'payment' || kind === 'recurrence') ? Boolean((record as Payment | Recurrence | null)?.invoiced) : false)
   const [invoiceAmount,setInvoiceAmount] = useState(() => (kind === 'payment' || kind === 'recurrence') ? Number((record as Payment | Recurrence | null)?.amount ?? 0) : 0)
+  const [invoiceDate,setInvoiceDate] = useState(() => kind === 'payment' ? (record as Payment | null)?.dueDate ?? '' : kind === 'recurrence' ? (record as Recurrence | null)?.nextDueDate ?? '' : '')
+  const [paymentStatus,setPaymentStatus] = useState<Payment['status']>(() => kind === 'payment' ? (record as Payment | null)?.status ?? 'pending' : 'pending')
   const [debtCreditor,setDebtCreditor] = useState(() => kind === 'debt' ? ((record as Debt | null)?.creditor ?? '') : '')
   const [ledgerDirection,setLedgerDirection] = useState<LedgerEntry['direction']>(() => kind === 'ledger' ? ((record as LedgerEntry | null)?.direction ?? 'expense') : 'expense')
   const compensationRecord = kind === 'compensation' ? (record as Compensation | null) : null
@@ -50,14 +53,6 @@ export function RecordEditorModal({
         : presetClientId
           ? [presetClientId]
           : []
-  )
-  const [compensationType,setCompensationType] = useState<Compensation['compensationType']>(() =>
-    compensationRecord?.compensationType ?? 'one_off'
-  )
-  const [compensationStatus,setCompensationStatus] = useState(() =>
-    compensationRecord?.status && ['pagato','paid','saldato'].includes(compensationRecord.status.trim().toLowerCase())
-      ? 'Pagato'
-      : 'Da pagare'
   )
   const [showAllCompensationClients,setShowAllCompensationClients] = useState(false)
 
@@ -95,16 +90,20 @@ export function RecordEditorModal({
     } as CSSProperties
     return clientChipStyle(client.id,data.clients)
   }
-  const invoiceContribution = invoiceAmount * .04
-  const invoiceGross = invoiceAmount + invoiceContribution + 2
-  const invoiceNet = invoiceGross * .40
+  const invoiceFiscalDate = kind === 'payment' && paymentStatus === 'paid'
+    ? studioDay((record as Payment | null)?.paidAt)
+    : expectedReceiptDay(invoiceDate)
+  const invoiceContribution = calculateContribution(invoiceAmount)
+  const invoiceGross = calculateGross(invoiceAmount, true)
+  const invoiceNet = calculateNet(invoiceAmount, true, invoiceFiscalDate)
+  const invoiceNetPercent = Math.round((1 - taxRate(invoiceFiscalDate)) * 100)
   const title = useMemo(() => ({
     client: record ? 'Modifica cliente' : 'Nuovo cliente',
     payment: record ? 'Modifica pagamento' : 'Nuovo pagamento',
     recurrence: record ? 'Modifica ricorrenza' : 'Nuova ricorrenza',
     ledger: record ? 'Modifica movimento' : 'Nuovo movimento',
     deadline: record ? 'Modifica scadenza' : 'Nuova scadenza',
-    compensation: record ? 'Modifica compenso' : 'Nuovo compenso',
+    compensation: record ? 'Modifica stipendio' : 'Nuovo stipendio',
     debt: record ? 'Modifica debito' : 'Nuovo debito',
     maintenance: record ? 'Modifica manutenzione' : 'Nuova manutenzione',
     member: record ? 'Modifica persona' : 'Nuova persona',
@@ -125,7 +124,7 @@ export function RecordEditorModal({
   const formRef=useRef<HTMLFormElement>(null)
   const baseline=useRef('')
   const saveLock=useRef(false)
-  const snapshot=()=>formSnapshot(formRef.current,[logoUrl,servicesValue,invoiceEnabled,ledgerDirection,compensationMemberId,compensationClientIds,compensationType,compensationStatus])
+  const snapshot=()=>formSnapshot(formRef.current,[logoUrl,servicesValue,invoiceEnabled,ledgerDirection,compensationMemberId,compensationClientIds])
   useEffect(()=>{baseline.current=snapshot()},[kind,record?.id])
   function closeEditor(){
     if(saveLock.current || saving) return
@@ -207,17 +206,26 @@ export function RecordEditorModal({
       if (kind === 'compensation') {
         const memberId = compensationMemberId || null
         const memberName = data.members.find(m => m.id === memberId)?.name ?? compensationRecord?.memberName ?? 'Collaboratore'
-        const description = s('description') || (compensationType === 'salary_recurring' ? 'Stipendio ricorrente' : 'Compenso')
+        const description = s('description')
+        const entryDate = nullable('entryDate') || studioDay()
+        const status = compensationRecord?.status ?? 'Pagato'
+        const isPaid = ['pagato','paid','saldato','restituito'].includes(status.trim().toLowerCase())
+        const paidAt = isPaid
+          ? (compensationRecord?.paidAt && compensationRecord.entryDate === entryDate
+            ? compensationRecord.paidAt
+            : new Date(entryDate + 'T12:00:00Z').toISOString())
+          : null
         const payload = {
-          entryDate:nullable('entryDate'),
+          entryDate,
+          paidAt,
           memberId,
           memberName,
           clientId:compensationClientIds[0] ?? null,
           clientIds:compensationClientIds,
-          compensationType,
+          compensationType:compensationRecord?.compensationType ?? ('one_off' as const),
           description,
           amount:n('amount'),
-          status:compensationStatus,
+          status,
           notes:s('notes'),
         }
         if (record) await actions.updateCompensation(record.id,payload)
@@ -312,18 +320,18 @@ export function RecordEditorModal({
       {kind === 'payment' && <>
         <ClientSelect data={data} defaultValue={v('clientId') || presetClientId || ''}/>
         <div className="field-grid two"><Field name="label" label="Voce" defaultValue={v('label')} required/><Field name="amount" label="Importo base €" type="number" step="0.01" defaultValue={v('amount')} required onChange={e => setInvoiceAmount(Number(e.currentTarget.value || 0))}/></div>
-        <div className="field-grid two"><Field name="dueDate" label="Scadenza" type="date" defaultValue={v('dueDate')} required/><Select name="status" label="Stato" defaultValue={v('status') || 'pending'} options={[['pending','Da incassare'],['paid','Pagato']]}/></div>
-        <InvoiceToggle checked={invoiceEnabled} onChange={setInvoiceEnabled} amount={invoiceAmount} contribution={invoiceContribution} gross={invoiceGross} net={invoiceNet}/>
+        <div className="field-grid two"><Field name="dueDate" label="Scadenza" type="date" defaultValue={v('dueDate')} required onChange={e=>setInvoiceDate(e.currentTarget.value)}/><Select name="status" label="Stato" defaultValue={v('status') || 'pending'} onChange={value=>setPaymentStatus(value as Payment['status'])} options={[['pending','Da incassare'],['paid','Pagato']]}/></div>
+        <InvoiceToggle checked={invoiceEnabled} onChange={setInvoiceEnabled} amount={invoiceAmount} contribution={invoiceContribution} gross={invoiceGross} net={invoiceNet} netPercent={invoiceNetPercent}/>
         <TextArea name="notes" label="Note" defaultValue={v('notes')}/>
       </>}
 
       {kind === 'recurrence' && <>
         <ClientSelect data={data} defaultValue={v('clientId') || presetClientId || ''}/>
         <div className="field-grid two"><Field name="label" label="Voce" defaultValue={v('label')} required/><Field name="amount" label="Importo base €" type="number" step="0.01" defaultValue={v('amount')} required onChange={e => setInvoiceAmount(Number(e.currentTarget.value || 0))}/></div>
-        <div className="field-grid two"><Select name="intervalMonths" label="Frequenza" defaultValue={v('intervalMonths') || '3'} options={[['1','Mensile'],['2','Ogni 2 mesi'],['3','Trimestrale'],['6','Semestrale'],['12','Annuale']]}/><Field name="nextDueDate" label="Prossima scadenza" type="date" defaultValue={v('nextDueDate')} required/></div>
+        <div className="field-grid two"><Select name="intervalMonths" label="Frequenza" defaultValue={v('intervalMonths') || '3'} options={[['1','Mensile'],['2','Ogni 2 mesi'],['3','Trimestrale'],['6','Semestrale'],['12','Annuale']]}/><Field name="nextDueDate" label="Prossima scadenza" type="date" defaultValue={v('nextDueDate')} required onChange={e=>setInvoiceDate(e.currentTarget.value)}/></div>
         <div className="invoice-toggle-stack">
           <label className="checkbox-field"><input type="checkbox" name="active" defaultChecked={record ? Boolean((record as Recurrence).active) : true}/><span>Ricorrenza attiva</span></label>
-          <InvoiceToggle checked={invoiceEnabled} onChange={setInvoiceEnabled} amount={invoiceAmount} contribution={invoiceContribution} gross={invoiceGross} net={invoiceNet}/>
+          <InvoiceToggle checked={invoiceEnabled} onChange={setInvoiceEnabled} amount={invoiceAmount} contribution={invoiceContribution} gross={invoiceGross} net={invoiceNet} netPercent={invoiceNetPercent}/>
         </div>
         <TextArea name="notes" label="Note" defaultValue={v('notes')}/>
       </>}
@@ -354,22 +362,6 @@ export function RecordEditorModal({
       </>}
 
       {kind === 'compensation' && <div className="compensation-editor">
-        <section className="compensation-picker-card">
-          <span className="compensation-picker-label">Tipo compenso</span>
-          <div className="compensation-type-chips">
-            <button
-              type="button"
-              className={`compensation-type-chip ${compensationType === 'salary_recurring' ? 'selected' : ''}`}
-              onClick={()=>setCompensationType('salary_recurring')}
-            >Stipendio ricorrente</button>
-            <button
-              type="button"
-              className={`compensation-type-chip ${compensationType === 'one_off' ? 'selected' : ''}`}
-              onClick={()=>setCompensationType('one_off')}
-            >Compenso</button>
-          </div>
-        </section>
-
         <div className="compensation-picker-grid">
           <section className="compensation-picker-card">
             <span className="compensation-picker-label">Collaboratore</span>
@@ -430,28 +422,12 @@ export function RecordEditorModal({
           </section>
         </div>
 
-        <Field name="description" label="Descrizione (facoltativa)" defaultValue={v('description')} placeholder={compensationType === 'salary_recurring' ? 'Es. stipendio ottobre' : 'Es. shooting, sito, montaggio…'}/>
+        <Field name="description" label="Descrizione (facoltativa)" defaultValue={v('description')} placeholder="Es. stipendio ottobre, shooting, montaggio…"/>
 
         <div className="field-grid two">
           <Field name="amount" label="Importo €" type="number" step="0.01" defaultValue={v('amount')} required/>
-          <Field name="entryDate" label="Data" type="date" defaultValue={v('entryDate') || new Date().toLocaleDateString('en-CA')}/>
+          <Field name="entryDate" label="Data" type="date" defaultValue={v('entryDate') || (compensationRecord?.paidAt ? studioDay(compensationRecord.paidAt) : studioDay())}/>
         </div>
-
-        <section className="compensation-picker-card compact">
-          <span className="compensation-picker-label">Stato</span>
-          <div className="compensation-status-chips">
-            <button
-              type="button"
-              className={`compensation-status-chip ${compensationStatus === 'Da pagare' ? 'selected' : ''}`}
-              onClick={()=>setCompensationStatus('Da pagare')}
-            >Da pagare</button>
-            <button
-              type="button"
-              className={`compensation-status-chip paid ${compensationStatus === 'Pagato' ? 'selected' : ''}`}
-              onClick={()=>setCompensationStatus('Pagato')}
-            >Pagato</button>
-          </div>
-        </section>
 
         <TextArea name="notes" label="Note (facoltative)" defaultValue={v('notes')}/>
       </div>}
@@ -504,20 +480,20 @@ export function RecordEditorModal({
   </Modal>
 }
 
-function InvoiceToggle({checked,onChange,amount,contribution,gross,net}:{checked:boolean;onChange:(value:boolean)=>void;amount:number;contribution:number;gross:number;net:number}) {
+function InvoiceToggle({checked,onChange,amount,contribution,gross,net,netPercent}:{checked:boolean;onChange:(value:boolean)=>void;amount:number;contribution:number;gross:number;net:number;netPercent:number}) {
   const eur = (value:number) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(value || 0)
   return <div className={`invoice-toggle-card ${checked ? 'active' : ''}`}>
     <label className="invoice-toggle-control">
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)}/>
       <span className="invoice-check-box">{checked ? '✓' : ''}</span>
-      <span><strong>Fatturato</strong><small>Applica 4% + €2 marca da bollo e calcola il netto al 40%</small></span>
+      <span><strong>Fatturato</strong><small>Applica 4% + €2 marca da bollo e calcola il netto al {netPercent}%</small></span>
     </label>
     {checked && <div className="invoice-live-breakdown">
       <div><span>Base</span><strong>{eur(amount)}</strong></div>
       <div><span>4%</span><strong>+ {eur(contribution)}</strong></div>
       <div><span>Bollo</span><strong>+ {eur(2)}</strong></div>
       <div className="gross"><span>Lordo</span><strong>{eur(gross)}</strong></div>
-      <div className="net"><span>Netto 40%</span><strong>{eur(net)}</strong></div>
+      <div className="net"><span>Netto {netPercent}%</span><strong>{eur(net)}</strong></div>
     </div>}
   </div>
 }
@@ -529,8 +505,8 @@ function Field(props: InputHTMLAttributes<HTMLInputElement> & {name:string;label
 function TextArea({name,label,defaultValue}:{name:string;label:string;defaultValue?:string}) {
   return <label className="form-field"><span>{label}</span><textarea className="field" rows={3} name={name} defaultValue={defaultValue}/></label>
 }
-function Select({name,label,defaultValue,options}:{name:string;label:string;defaultValue:string;options:string[][]}) {
-  return <label className="form-field"><span>{label}</span><select className="field" name={name} defaultValue={defaultValue}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+function Select({name,label,defaultValue,options,onChange}:{name:string;label:string;defaultValue:string;options:string[][];onChange?:(value:string)=>void}) {
+  return <label className="form-field"><span>{label}</span><select className="field" name={name} defaultValue={defaultValue} onChange={e=>onChange?.(e.currentTarget.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
 }
 function ClientSelect({data,defaultValue,allowEmpty=false}:{data:StudioData;defaultValue:string;allowEmpty?:boolean}) {
   const clients = [...data.clients]

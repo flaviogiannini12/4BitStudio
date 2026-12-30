@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Compensation, TeamMember } from '../types/studio'
 import { money } from '../lib/date'
+import { rollingSalaryMonths, studioDay } from '../lib/finance'
 import './SalaryTrend.css'
 
 const MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic']
@@ -13,7 +14,8 @@ const PLOT_W = WIDTH - LEFT - 25
 const PLOT_H = HEIGHT - TOP - 58
 
 function dateMonth(row: Compensation): string | null {
-  const date = (row.paidAt || row.entryDate || '').slice(0, 7)
+  const value = row.paidAt || row.entryDate
+  const date = value ? studioDay(value).slice(0, 7) : ''
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(date) ? date : null
 }
 
@@ -30,17 +32,37 @@ function buildSmoothLine(points: { x: number; y: number }[]): string {
 }
 
 export function SalaryTrend({ compensations, members }: { compensations: Compensation[]; members: TeamMember[] }) {
-  const currentYear = new Date().getFullYear()
+  const [currentMonth, setCurrentMonth] = useState(() => studioDay().slice(0, 7))
+  useEffect(() => {
+    const update = () => setCurrentMonth(studioDay().slice(0, 7))
+    const interval = window.setInterval(update, 30_000)
+    window.addEventListener('focus', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+  const currentYear = Number(currentMonth.slice(0, 4))
   const years = useMemo(() => {
-    const found = new Set<number>([currentYear])
+    const found = new Set<number>()
     compensations.forEach(row => {
       const key = dateMonth(row)
-      if (key) found.add(Number(key.slice(0, 4)))
+      if (key && Number(key.slice(0, 4)) < currentYear) found.add(Number(key.slice(0, 4)))
     })
     return [...found].sort((a, b) => b - a)
   }, [compensations, currentYear])
-  const [chosenYear, setChosenYear] = useState(currentYear)
-  const year = years.includes(chosenYear) ? chosenYear : years[0]
+  const [chosenPeriod, setChosenPeriod] = useState('rolling')
+  const period = years.includes(Number(chosenPeriod)) ? chosenPeriod : 'rolling'
+  const months = rollingSalaryMonths(period === 'rolling' ? currentMonth : period + '-12')
+  const crossesYear = months[0].slice(0, 4) !== months[11].slice(0, 4)
+  const fullMonthLabel = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4)
+  const monthLabels = months.map((key, index) => {
+    const label = MONTHS[Number(key.slice(5, 7)) - 1]
+    return crossesYear && (index === 0 || key.endsWith('-01')) ? label + " '" + key.slice(2, 4) : label
+  })
+  const periodLabel = fullMonthLabel(months[0]) + ' – ' + fullMonthLabel(months[11])
 
   const people = useMemo(() => {
     const map = new Map<string, { key: string; name: string }>()
@@ -61,9 +83,8 @@ export function SalaryTrend({ compensations, members }: { compensations: Compens
     compensations.forEach(row => {
       const key = row.memberId || `name:${row.memberName || 'Collaboratore'}`
       const date = dateMonth(row)
-      if (key === person.key && date?.startsWith(`${year}-`)) {
-        values[Number(date.slice(5, 7)) - 1] += row.amount
-      }
+      const monthIndex = date ? months.indexOf(date) : -1
+      if (key === person.key && monthIndex >= 0) values[monthIndex] += row.amount
     })
     return { ...person, values, color: COLORS[index % COLORS.length] }
   })
@@ -85,23 +106,24 @@ export function SalaryTrend({ compensations, members }: { compensations: Compens
         <p>Importi pagati, suddivisi per collaboratore e per mese</p>
       </div>
       <label className="salary-year-picker">
-        <span>Anno</span>
-        <select value={year} onChange={event => setChosenYear(Number(event.target.value))}>
+        <span>Periodo</span>
+        <select value={period} onChange={event => setChosenPeriod(event.target.value)}>
+          <option value="rolling">Ultimi 12 mesi</option>
           {years.map(item => <option key={item} value={item}>{item}</option>)}
         </select>
       </label>
     </div>
 
     <div className="salary-year-table-wrap">
-      <table className="salary-year-table" aria-label={`Totale stipendi per mese del ${year}`}>
-        <thead><tr>{MONTHS.map(month => <th scope="col" key={month}>{month}</th>)}</tr></thead>
-        <tbody><tr>{totalMonths.map((amount, index) => <td key={MONTHS[index]}>{money(amount)}</td>)}</tr></tbody>
+      <table className="salary-year-table" aria-label={`Totale stipendi per mese: ${periodLabel}`}>
+        <thead><tr>{months.map((month, index) => <th scope="col" key={month} title={fullMonthLabel(month)}>{monthLabels[index]}</th>)}</tr></thead>
+        <tbody><tr>{totalMonths.map((amount, index) => <td key={months[index]}>{money(amount)}</td>)}</tr></tbody>
       </table>
     </div>
 
-    {annualTotal > 0 ? <>
+    {people.length > 0 ? <>
       <div className="salary-chart-scroll">
-        <svg className="salary-chart-svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Grafico degli stipendi pagati nel ${year}, una linea per ogni collaboratore`}>
+        <svg className="salary-chart-svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Grafico degli stipendi pagati: ${periodLabel}, una linea per ogni collaboratore`}>
           {Array.from({ length: 5 }, (_, i) => {
             const amount = (scaleMax * i) / 4
             const y = yAt(amount)
@@ -110,13 +132,13 @@ export function SalaryTrend({ compensations, members }: { compensations: Compens
               <text x={LEFT - 12} y={y + 4} textAnchor="end" fontSize="12" fill="#85817f">{money(amount)}</text>
             </g>
           })}
-          {MONTHS.map((month, index) => <text key={month} x={xAt(index)} y={HEIGHT - 20} textAnchor="middle" fontSize="13" fill="#85817f">{month}</text>)}
+          {months.map((month, index) => <text key={month} x={xAt(index)} y={HEIGHT - 20} textAnchor="middle" fontSize="13" fill="#85817f">{monthLabels[index]}</text>)}
           {series.map(person => {
             const points = person.values.map((value, index) => ({ x: xAt(index), y: yAt(value) }))
             return <g key={person.key}>
               <path d={buildSmoothLine(points)} fill="none" stroke={person.color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-              {points.map((point, index) => <circle key={MONTHS[index]} cx={point.x} cy={point.y} r="4" fill={person.color} stroke="#fff" strokeWidth="1.5">
-                <title>{person.name} · {MONTHS[index]}: {money(person.values[index])}</title>
+              {points.map((point, index) => <circle key={months[index]} cx={point.x} cy={point.y} r="4" fill={person.color} stroke="#fff" strokeWidth="1.5">
+                <title>{person.name} · {fullMonthLabel(months[index])}: {money(person.values[index])}</title>
               </circle>)}
             </g>
           })}
@@ -125,7 +147,7 @@ export function SalaryTrend({ compensations, members }: { compensations: Compens
       <div className="salary-chart-legend">
         {series.map(person => <span key={person.key}><i style={{ backgroundColor: person.color }}/>{person.name}</span>)}
       </div>
-    </> : <div className="salary-trend-empty">Nessuno stipendio pagato registrato per il {year}.</div>}
-    <div className="salary-trend-footer"><span>Totale pagato nel {year}</span><strong>{money(annualTotal)}</strong></div>
+    </> : <div className="salary-trend-empty">Nessuno stipendio pagato registrato nel periodo.</div>}
+    <div className="salary-trend-footer"><span>Totale pagato · {periodLabel}</span><strong>{money(annualTotal)}</strong></div>
   </section>
 }
