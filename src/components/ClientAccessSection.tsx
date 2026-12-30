@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Modal } from './Modal'
 import { Copy, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cloudEnabled, supabase } from '../lib/supabase'
 import { useCredentialAutosave } from '../lib/useCredentialAutosave'
@@ -16,13 +17,14 @@ interface AccessRow {
   created_at: string
 }
 
-export function ClientAccessSection({ clientId }: { clientId: string }) {
+export function ClientAccessSection({ clientId, modalTitle, onClose, onChanged }: { clientId: string; modalTitle?:string; onClose?:()=>void; onChanged?:()=>void }) {
   const [rows, setRows] = useState<AccessRow[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<AccessRow | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
+  const closeModalAfterSave=useRef(false)
 
   async function load() {
     if (!supabase) {
@@ -72,24 +74,25 @@ export function ClientAccessSection({ clientId }: { clientId: string }) {
     if(error) throw new Error(error.message)
     if(typeof data!=='string' || !data) throw new Error('Salvataggio non confermato dal server.')
     return data
-  },()=>{setFormOpen(false);setEditing(null)},setError,load)
-  function closeEditor(){void save(true)}
+  },()=>{setFormOpen(false);setEditing(null);if(closeModalAfterSave.current){closeModalAfterSave.current=false;onClose?.()}},setError,async()=>{await load();onChanged?.()})
+  function closeEditor(){closeModalAfterSave.current=false;void save(true)}
+  function closeModal(){if(formOpen){closeModalAfterSave.current=true;void save(true)}else onClose?.()}
 
   async function remove(id: string) {
     if (isMobileClientReadOnly()) return
     if (!supabase || !window.confirm('Eliminare questo accesso?')) return
     const { error } = await supabase.rpc('delete_access_credential', { p_id: id })
     if (error) setError(error.message)
-    else await load()
+    else {await load();onChanged?.()}
   }
 
   async function copy(value: string) {
     if (value) await navigator.clipboard.writeText(value)
   }
 
-  return <section className="section-block compact-block client-access-block">
+  const content = <section className={`section-block compact-block client-access-block ${modalTitle?'vault-client-popup':''}`}>
     <div className="section-heading">
-      <div><p className="eyebrow">Riservato</p><h2>Account e password</h2></div>
+      {!modalTitle && <div><p className="eyebrow">Riservato</p><h2>Account e password</h2></div>}
       {cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={openNew}><Plus size={14}/> Nuovo accesso</button>}
     </div>
 
@@ -119,4 +122,5 @@ export function ClientAccessSection({ clientId }: { clientId: string }) {
         {cloudEnabled && !rows.length && <div className="empty-inline">Nessun accesso registrato.</div>}
       </div>}
   </section>
+  return modalTitle ? <Modal title={modalTitle} onClose={closeModal} wide>{content}</Modal> : content
 }

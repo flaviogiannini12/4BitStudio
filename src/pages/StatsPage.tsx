@@ -13,7 +13,6 @@ import {
   UsersRound,
   WalletCards,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { countdownLabel, money, todayISO } from '../lib/date'
 import type { StudioData } from '../types/studio'
 import { invoiceGross as grossAmount, invoiceTax as taxAmount, invoiceNet as netAmount, paymentTaxDate, studioDay } from '../lib/finance'
@@ -52,7 +51,7 @@ function diffDays(from: string, to: string) {
 }
 
 
-export function StatsPage({ data, mode = 'team', overviewAside }: { data: StudioData; mode?: 'financial' | 'team'; overviewAside?: ReactNode }) {
+export function StatsPage({ data, mode = 'financial' }: { data: StudioData; mode?: 'financial' }) {
   const today = todayISO()
   const now = new Date()
   const year = Number(studioDay().slice(0,4))
@@ -165,27 +164,6 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
     }).reduce((sum,payment)=>sum+grossAmount(payment.amount,payment.invoiced),0)},
   ]
   const maxAging=Math.max(1,...overdueAgeBuckets.map(row=>row.value))
-
-  const openTasks=data.tasks.filter(task=>task.status!=='done')
-  const doneTasks=data.tasks.filter(task=>task.status==='done')
-  const overdueTasks=openTasks.filter(task=>task.dueDate && task.dueDate<today)
-  const dueSoonTasks=openTasks.filter(task=>task.dueDate && task.dueDate>=today && task.dueDate<=addDays(today,7))
-  const completionRate=data.tasks.length ? doneTasks.length/data.tasks.length*100 : 0
-  const completedThisMonth=doneTasks.filter(task=>task.completedAt?.startsWith(currentMonth))
-  const createdThisMonth=data.tasks.filter(task=>task.createdAt.startsWith(currentMonth))
-  const doingTasks=data.tasks.filter(task=>task.status==='doing')
-  const undatedOpenTasks=openTasks.filter(task=>!task.dueDate)
-  const activeMembers=data.members.filter(member=>member.active)
-  const avgOpenPerMember=activeMembers.length ? openTasks.length/activeMembers.length : 0
-  const avgOpenPerClient=activeClients.length ? openTasks.filter(task=>task.clientId).length/activeClients.length : 0
-  const completedWithDeadline=doneTasks.filter(task=>task.completedAt && task.dueDate)
-  const completedOnTime=completedWithDeadline.filter(task=>(task.completedAt??'').slice(0,10)<=(task.dueDate??'')).length
-  const onTimeRate=completedWithDeadline.length ? completedOnTime/completedWithDeadline.length*100 : 0
-  const avgCloseDays=completedThisMonth.length
-    ? completedThisMonth.reduce((sum,task)=>sum+diffDays(task.createdAt,task.completedAt??task.createdAt),0)/completedThisMonth.length
-    : 0
-  const internalOpenTasks=openTasks.filter(task=>!task.clientId).length
-  const nextDeadlines=openTasks.filter(task=>task.dueDate).sort((a,b)=>(a.dueDate??'').localeCompare(b.dueDate??'')).slice(0,5)
 
   return <div className="stats-page stats-page-v2 stats-money-first">
     {mode === 'financial' && <>
@@ -371,59 +349,6 @@ export function StatsPage({ data, mode = 'team', overviewAside }: { data: Studio
     </section>
     </>}
 
-    {mode === 'team' && <>
-    <div className="stats-dashboard-grid">
-      <section className="section-block stats-card-large stats-task-compact">
-        <div className="section-heading">
-          <div><p className="eyebrow">Operatività</p><h2><span className="team-task-heading-desktop">Task, in breve</span><span className="team-task-heading-mobile">Recap task</span></h2></div>
-          <span className="stats-side-note">solo essenziale</span>
-        </div>
-        <div className="stats-summary-grid">
-          <div><span>Aperte</span><strong>{openTasks.length}</strong></div>
-          <div><span>Scadute</span><strong>{overdueTasks.length}</strong></div>
-          <div><span>Entro 7 giorni</span><strong>{dueSoonTasks.length}</strong></div>
-          <div><span>Completate</span><strong>{pct(completionRate)}</strong></div>
-        </div>
-      </section>
-      {overviewAside}
-    </div>
-
-    <section className="section-block stats-card-large stats-task-numbers-card">
-      <div className="section-heading">
-        <div><p className="eyebrow">Task</p><h2>Numeri operativi</h2></div>
-        <span className="stats-side-note">dettaglio senza togliere spazio ai dati economici</span>
-      </div>
-      <div className="stats-task-numbers-grid">
-        <TaskNumber label="Completate questo mese" value={String(completedThisMonth.length)} sub="chiuse nel mese corrente"/>
-        <TaskNumber label="Create questo mese" value={String(createdThisMonth.length)} sub="nuove attività inserite"/>
-        <TaskNumber label="In corso adesso" value={String(doingTasks.length)} sub="stato In corso"/>
-        <TaskNumber label="Senza data" value={String(undatedOpenTasks.length)} sub="aperte senza scadenza"/>
-        <TaskNumber label="Chiusura media" value={avgCloseDays ? avgCloseDays.toFixed(1)+' gg' : '—'} sub="dalla creazione alla chiusura"/>
-        <TaskNumber label="Puntualità" value={pct(onTimeRate)} sub="chiuse entro la scadenza"/>
-        <TaskNumber label="Aperte / persona" value={avgOpenPerMember.toFixed(1)} sub={activeMembers.length+' persone attive'}/>
-        <TaskNumber label="Aperte / cliente" value={avgOpenPerClient.toFixed(1)} sub={internalOpenTasks+' interne 4Bit'}/>
-      </div>
-    </section>
-
-    <section className="section-block stats-card-large">
-      <div className="section-heading">
-        <div><p className="eyebrow">Scadenze operative</p><h2>Prossime task</h2></div>
-        <CalendarClock size={18} className="heading-icon"/>
-      </div>
-      <div className="stats-deadline-list">
-        {nextDeadlines.map(task=>{
-          const client=data.clients.find(client=>client.id===task.clientId)
-          return <div key={task.id}>
-            <span className={task.dueDate && task.dueDate<today?'deadline-dot late':'deadline-dot'}/>
-            <div><strong>{task.title}</strong><small>{client?.name ?? '4Bit Studio'}</small></div>
-            <b>{task.dueDate ? countdownLabel(task.dueDate) : '—'}</b>
-          </div>
-        })}
-        {!nextDeadlines.length && <div className="empty-inline">Nessuna scadenza aperta.</div>}
-      </div>
-    </section>
-
-    </>}
   </div>
 }
 
@@ -443,14 +368,6 @@ function Metric({icon:Icon,label,value,sub}:{icon:typeof UsersRound;label:string
     <strong>{value}</strong>
     <small>{sub}</small>
   </article>
-}
-
-function TaskNumber({label,value,sub}:{label:string;value:string;sub:string}) {
-  return <div className="stats-task-number">
-    <span>{label}</span>
-    <strong>{value}</strong>
-    <small>{sub}</small>
-  </div>
 }
 
 function MoneyMetric({icon:Icon,label,value,sub,positive}:{icon:typeof ArrowUpRight;label:string;value:string;sub?:string;positive?:boolean}) {

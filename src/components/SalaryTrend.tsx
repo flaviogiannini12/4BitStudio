@@ -44,18 +44,7 @@ export function SalaryTrend({ compensations, members }: { compensations: Compens
       document.removeEventListener('visibilitychange', update)
     }
   }, [])
-  const currentYear = Number(currentMonth.slice(0, 4))
-  const years = useMemo(() => {
-    const found = new Set<number>()
-    compensations.forEach(row => {
-      const key = dateMonth(row)
-      if (key && Number(key.slice(0, 4)) < currentYear) found.add(Number(key.slice(0, 4)))
-    })
-    return [...found].sort((a, b) => b - a)
-  }, [compensations, currentYear])
-  const [chosenPeriod, setChosenPeriod] = useState('rolling')
-  const period = years.includes(Number(chosenPeriod)) ? chosenPeriod : 'rolling'
-  const months = rollingSalaryMonths(period === 'rolling' ? currentMonth : period + '-12')
+  const months = rollingSalaryMonths(currentMonth)
   const crossesYear = months[0].slice(0, 4) !== months[11].slice(0, 4)
   const fullMonthLabel = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4)
   const monthLabels = months.map((key, index) => {
@@ -105,13 +94,7 @@ export function SalaryTrend({ compensations, members }: { compensations: Compens
         <h3>Andamento annuale degli stipendi</h3>
         <p>Importi pagati, suddivisi per collaboratore e per mese</p>
       </div>
-      <label className="salary-year-picker">
-        <span>Periodo</span>
-        <select value={period} onChange={event => setChosenPeriod(event.target.value)}>
-          <option value="rolling">Ultimi 12 mesi</option>
-          {years.map(item => <option key={item} value={item}>{item}</option>)}
-        </select>
-      </label>
+
     </div>
 
     <div className="salary-year-table-wrap">

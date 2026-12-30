@@ -367,9 +367,15 @@ export function useStudio(user: User | null, ready: boolean) {
       saveLocal(current => ({ ...current, tasks: current.tasks.filter(x => x.id !== taskId) }))
     },
     async createPayment(input: PaymentInput) {
-      if (cloudEnabled && user) return protect(async () => { await cloudRepo.createPayment(user, input); await reload(true) })
-      const value: Payment = { id: id('payment'), clientId: input.clientId, projectId: input.projectId ?? null, recurrenceId: input.recurrenceId ?? null, label: input.label, amount: input.amount, dueDate: input.dueDate, status: 'pending', invoiced: input.invoiced ?? false, paidAt: null, reminderCount: 0, lastReminderAt: null, notes: input.notes ?? '', createdAt: new Date().toISOString() }
-      saveLocal(current => ({ ...current, payments: [...current.payments, value] }))
+      const status=input.status ?? 'pending'
+      const paidAt=status==='paid'?(input.paidAt??new Date().toISOString()):null
+      if (cloudEnabled && user) return protect(async () => {
+        const payment=await cloudRepo.createPayment(user,{...input,status,paidAt})
+        if(status==='paid')await cloudRepo.syncPaymentLedger(payment.id)
+        await reload(true)
+      })
+      const value: Payment = { id: id('payment'), clientId: input.clientId, projectId: input.projectId ?? null, recurrenceId: input.recurrenceId ?? null, label: input.label, amount: input.amount, dueDate: input.dueDate, status, invoiced: input.invoiced ?? false, paidAt, reminderCount: 0, lastReminderAt: null, notes: input.notes ?? '', createdAt: new Date().toISOString() }
+      saveLocal(current => ({ ...current, payments: [...current.payments, value], ledgerEntries:status==='paid'?syncLocalPaymentLedger(current.ledgerEntries,value):current.ledgerEntries }))
     },
     async updatePayment(paymentId: string, input: Partial<Payment>) {
       if (cloudEnabled && user) return protect(async () => {

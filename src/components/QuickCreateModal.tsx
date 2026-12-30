@@ -6,6 +6,8 @@ import type { ClientStatus, StudioData } from '../types/studio'
 import type { useStudio } from '../hooks/useStudio'
 import { todayISO } from '../lib/date'
 import { imageFileToDataUrl } from '../lib/image'
+import { FinanceClientPicker } from './FinanceClientPicker'
+import './FinanceForms.css'
 
 type Actions = ReturnType<typeof useStudio>['actions']
 type Kind = 'client' | 'task' | 'payment' | 'recurrence' | 'member'
@@ -24,6 +26,8 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
   const [error, setError] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState('')
   const [servicesValue, setServicesValue] = useState('')
+  const [financeClientId,setFinanceClientId]=useState('')
+  const explicitSave=kind==='payment'||kind==='recurrence'
   const activeClients = useMemo(
     () => [...data.clients]
       .filter(c => c.status !== 'archived' && c.status !== 'lead')
@@ -42,6 +46,10 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
   useEffect(()=>{baseline.current=snapshot()},[kind])
   function closeEditor(){
     if(saveLock.current || saving) return
+    if(explicitSave){
+      if(snapshot()===baseline.current || window.confirm('Chiudere senza salvare le modifiche?')) onClose()
+      return
+    }
     closeWithAutosave(formRef.current,baseline.current,snapshot(),onClose)
   }
 
@@ -52,6 +60,7 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
     const fd = new FormData(e.currentTarget)
     const val = (name: string) => String(fd.get(name) ?? '').trim()
     const nullable = (name: string) => val(name) || null
+    if(explicitSave && !val('clientId')){setError('Seleziona un cliente.');saveLock.current=false;return}
     setSaving(true)
     setError(null)
 
@@ -124,11 +133,11 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
       <div className="kind-grid kind-grid-five">
         {kinds.map(item => {
           const Icon = item.icon
-          return <button type="button" key={item.id} className={`kind-choice ${kind === item.id ? 'selected' : ''}`} onClick={() => {if(!saving && item.id!==kind){if(snapshot()!==baseline.current){setError('Chiudi la scheda per registrare i dati inseriti prima di cambiare tipo.');return} setError(null);setKind(item.id)}}}><Icon size={17}/>{item.label}</button>
+          return <button type="button" key={item.id} className={`kind-choice ${kind === item.id ? 'selected' : ''}`} onClick={() => {if(!saving && item.id!==kind){if(snapshot()!==baseline.current){setError(explicitSave?'Salva o annulla i dati inseriti prima di cambiare tipo.':'Chiudi la scheda per registrare i dati inseriti prima di cambiare tipo.');return} setError(null);setFinanceClientId('');setKind(item.id)}}}><Icon size={17}/>{item.label}</button>
         })}
       </div>
 
-      <form ref={formRef} key={kind} className="modal-form" onSubmit={submit}>
+      <form ref={formRef} key={kind} className={`modal-form ${explicitSave?'finance-record-form':''}`} onSubmit={submit}>
         {kind === 'client' && <>
           <label className="logo-upload-field">
             <input type="file" accept="image/*" onChange={e => void chooseLogo(e.target.files?.[0])}/>
@@ -155,21 +164,21 @@ export function QuickCreateModal({ data, actions, onClose, initialKind = 'task' 
         </>}
 
         {kind === 'payment' && <>
-          <SelectClient data={activeClients}/>
+          <FinanceClientPicker clients={data.clients} value={financeClientId?[financeClientId]:[]} onChange={ids=>setFinanceClientId(ids[0]??'')}/>
           <div className="field-grid two"><Field label="Voce" name="label" required/><Field label="Importo €" name="amount" type="number" step="0.01" required/></div>
           <Field label="Scadenza" name="dueDate" type="date" required defaultValue={todayISO()}/>
           <TextArea label="Note" name="notes"/>
         </>}
 
         {kind === 'recurrence' && <>
-          <SelectClient data={activeClients}/>
+          <FinanceClientPicker clients={data.clients} value={financeClientId?[financeClientId]:[]} onChange={ids=>setFinanceClientId(ids[0]??'')}/>
           <div className="field-grid two"><Field label="Voce ricorrente" name="label" required/><Field label="Importo €" name="amount" type="number" step="0.01" required/></div>
           <div className="field-grid two"><Select name="intervalMonths" label="Frequenza" options={[["1","Mensile"],["2","Ogni 2 mesi"],["3","Trimestrale"],["6","Semestrale"],["12","Annuale"]]}/><Field label="Prima / prossima scadenza" name="nextDueDate" type="date" required defaultValue={todayISO()}/></div>
           <TextArea label="Note" name="notes"/>
         </>}
 
         {error && <div className="alert error">{error}</div>}
-        <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>{saving?'Salvataggio…':'Chiudi'}</button></div>
+        <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>{explicitSave?'Annulla':saving?'Salvataggio…':'Chiudi'}</button>{explicitSave && <button type="submit" className="primary-button" disabled={saving}>{saving?'Salvataggio…':'Salva'}</button>}</div>
       </form>
     </Modal>
   )

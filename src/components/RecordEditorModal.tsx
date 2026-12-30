@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes } from 'react'
-import { ChevronDown, ImagePlus, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
+import { ImagePlus, Trash2, X } from 'lucide-react'
 import { Modal } from './Modal'
 import { closeWithAutosave, formSnapshot } from '../lib/closeAutosave'
 import type {
@@ -8,7 +8,8 @@ import type {
 import type { useStudio } from '../hooks/useStudio'
 import { imageFileToDataUrl } from '../lib/image'
 import { isMobileClientReadOnly } from '../lib/mobileReadOnly'
-import { clientChipStyle } from '../lib/clientTone'
+import { FinanceClientPicker } from './FinanceClientPicker'
+import './FinanceForms.css'
 import { memberToneClass } from '../lib/memberTone'
 import { expectedReceiptDay, invoiceContribution as calculateContribution, invoiceGross as calculateGross, invoiceNet as calculateNet, studioDay, taxRate } from '../lib/finance'
 
@@ -54,42 +55,8 @@ export function RecordEditorModal({
           ? [presetClientId]
           : []
   )
-  const [showAllCompensationClients,setShowAllCompensationClients] = useState(false)
-
-  const orderedCompensationClients = useMemo(
-    () => [...data.clients]
-      .filter(client => client.status !== 'archived' && client.status !== 'lead')
-      .sort((a,b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
-    [data.clients],
-  )
-
-  const compensationClientChoices = useMemo(() => {
-    const selected=orderedCompensationClients.filter(client=>compensationClientIds.includes(client.id))
-    const remaining=orderedCompensationClients.filter(client=>!compensationClientIds.includes(client.id))
-    return [...selected,...remaining]
-  },[orderedCompensationClients,compensationClientIds])
-
-  const visibleCompensationClients = showAllCompensationClients
-    ? compensationClientChoices
-    : compensationClientChoices.slice(0,3)
-  const hiddenCompensationClients = Math.max(0,compensationClientChoices.length-visibleCompensationClients.length)
-
-  const compensationClientStyle = (client: Client) => {
-    const name=client.name.trim().toLowerCase()
-    if(name.includes('casaro')) return {
-      '--client-chip-bg':'rgba(255,214,50,.22)',
-      '--client-chip-ink':'#6B5400',
-      '--client-chip-accent':'#FFD632',
-      '--comp-client-selected-ink':'#050505',
-    } as CSSProperties
-    if(name.includes('autoscuola susa')) return {
-      '--client-chip-bg':'rgba(11,111,159,.12)',
-      '--client-chip-ink':'#07577E',
-      '--client-chip-accent':'#0B6F9F',
-      '--comp-client-selected-ink':'#fff',
-    } as CSSProperties
-    return clientChipStyle(client.id,data.clients)
-  }
+  const [financeClientId,setFinanceClientId] = useState(() => (kind==='payment' || kind==='recurrence') ? ((record as Payment|Recurrence|null)?.clientId ?? presetClientId ?? '') : '')
+  const explicitSave = ['payment','recurrence','ledger','deadline','compensation','debt','maintenance'].includes(kind)
   const invoiceFiscalDate = kind === 'payment' && paymentStatus === 'paid'
     ? studioDay((record as Payment | null)?.paidAt)
     : expectedReceiptDay(invoiceDate)
@@ -99,7 +66,7 @@ export function RecordEditorModal({
   const invoiceNetPercent = Math.round((1 - taxRate(invoiceFiscalDate)) * 100)
   const title = useMemo(() => ({
     client: record ? 'Modifica cliente' : 'Nuovo cliente',
-    payment: record ? 'Modifica pagamento' : 'Nuovo pagamento',
+    payment: record ? 'Modifica incasso' : 'Nuovo incasso',
     recurrence: record ? 'Modifica ricorrenza' : 'Nuova ricorrenza',
     ledger: record ? 'Modifica movimento' : 'Nuovo movimento',
     deadline: record ? 'Modifica scadenza' : 'Nuova scadenza',
@@ -129,6 +96,10 @@ export function RecordEditorModal({
   function closeEditor(){
     if(saveLock.current || saving) return
     if(record && isMobileClientReadOnly()){onClose();return}
+    if(explicitSave){
+      if(snapshot()===baseline.current || window.confirm('Chiudere senza salvare le modifiche?')) onClose()
+      return
+    }
     closeWithAutosave(formRef.current,baseline.current,snapshot(),onClose)
   }
 
@@ -144,6 +115,7 @@ export function RecordEditorModal({
     const s = (name:string) => String(fd.get(name) ?? '').trim()
     const n = (name:string) => Number(s(name) || 0)
     const nullable = (name:string) => s(name) || null
+    if((kind==='payment'||kind==='recurrence') && !s('clientId')){setError('Seleziona un cliente.');saveLock.current=false;return}
     setSaving(true); setError(null)
     try {
       if (kind === 'client') {
@@ -173,7 +145,7 @@ export function RecordEditorModal({
         const payload = { clientId:s('clientId'), label:s('label'), amount:n('amount'), dueDate:s('dueDate'), invoiced:invoiceEnabled, notes:s('notes') }
         if (record) {
           await actions.updatePayment(record.id,{...payload,status:s('status') as Payment['status'],paidAt:s('status') === 'paid' ? ((record as Payment).paidAt ?? new Date().toISOString()) : null})
-        } else await actions.createPayment(payload)
+        } else await actions.createPayment({...payload,status:paymentStatus,paidAt:paymentStatus==='paid'?new Date().toISOString():null})
       }
 
       if (kind === 'recurrence') {
@@ -293,7 +265,7 @@ export function RecordEditorModal({
   }
 
   return <Modal title={title} onClose={closeEditor} wide>
-    <form ref={formRef} className="modal-form editable-record-form" onSubmit={submit}>
+    <form ref={formRef} className={`modal-form editable-record-form ${explicitSave?'finance-record-form':''}`} onSubmit={submit}>
       {kind === 'client' && <>
         <label className="logo-upload-field">
           <input type="file" accept="image/*" onChange={async e => {
@@ -318,22 +290,22 @@ export function RecordEditorModal({
       </>}
 
       {kind === 'payment' && <>
-        <ClientSelect data={data} defaultValue={v('clientId') || presetClientId || ''}/>
+        <FinanceClientPicker clients={data.clients} value={financeClientId?[financeClientId]:[]} onChange={ids=>setFinanceClientId(ids[0]??'')}/>
         <div className="field-grid two"><Field name="label" label="Voce" defaultValue={v('label')} required/><Field name="amount" label="Importo base €" type="number" step="0.01" defaultValue={v('amount')} required onChange={e => setInvoiceAmount(Number(e.currentTarget.value || 0))}/></div>
         <div className="field-grid two"><Field name="dueDate" label="Scadenza" type="date" defaultValue={v('dueDate')} required onChange={e=>setInvoiceDate(e.currentTarget.value)}/><Select name="status" label="Stato" defaultValue={v('status') || 'pending'} onChange={value=>setPaymentStatus(value as Payment['status'])} options={[['pending','Da incassare'],['paid','Pagato']]}/></div>
         <InvoiceToggle checked={invoiceEnabled} onChange={setInvoiceEnabled} amount={invoiceAmount} contribution={invoiceContribution} gross={invoiceGross} net={invoiceNet} netPercent={invoiceNetPercent}/>
-        <TextArea name="notes" label="Note" defaultValue={v('notes')}/>
+        <TextArea name="notes" label="Note (facoltative)" defaultValue={v('notes')} rows={2}/>
       </>}
 
       {kind === 'recurrence' && <>
-        <ClientSelect data={data} defaultValue={v('clientId') || presetClientId || ''}/>
+        <FinanceClientPicker clients={data.clients} value={financeClientId?[financeClientId]:[]} onChange={ids=>setFinanceClientId(ids[0]??'')}/>
         <div className="field-grid two"><Field name="label" label="Voce" defaultValue={v('label')} required/><Field name="amount" label="Importo base €" type="number" step="0.01" defaultValue={v('amount')} required onChange={e => setInvoiceAmount(Number(e.currentTarget.value || 0))}/></div>
         <div className="field-grid two"><Select name="intervalMonths" label="Frequenza" defaultValue={v('intervalMonths') || '3'} options={[['1','Mensile'],['2','Ogni 2 mesi'],['3','Trimestrale'],['6','Semestrale'],['12','Annuale']]}/><Field name="nextDueDate" label="Prossima scadenza" type="date" defaultValue={v('nextDueDate')} required onChange={e=>setInvoiceDate(e.currentTarget.value)}/></div>
         <div className="invoice-toggle-stack">
           <label className="checkbox-field"><input type="checkbox" name="active" defaultChecked={record ? Boolean((record as Recurrence).active) : true}/><span>Ricorrenza attiva</span></label>
           <InvoiceToggle checked={invoiceEnabled} onChange={setInvoiceEnabled} amount={invoiceAmount} contribution={invoiceContribution} gross={invoiceGross} net={invoiceNet} netPercent={invoiceNetPercent}/>
         </div>
-        <TextArea name="notes" label="Note" defaultValue={v('notes')}/>
+        <TextArea name="notes" label="Note (facoltative)" defaultValue={v('notes')} rows={2}/>
       </>}
 
       {kind === 'ledger' && <>
@@ -382,54 +354,16 @@ export function RecordEditorModal({
             </div>
           </section>
 
-          <section className="compensation-picker-card">
-            <span className="compensation-picker-label">Lavori / clienti</span>
-            <div className="compensation-client-chips" role="group" aria-label="Seleziona uno o più lavori">
-              <button
-                type="button"
-                className={`compensation-client-chip internal ${compensationClientIds.length===0 ? 'selected' : ''}`}
-                aria-pressed={compensationClientIds.length===0}
-                onClick={()=>setCompensationClientIds([])}
-              >
-                <span className="compensation-client-dot"/>4Bit Studio / Interno
-              </button>
-              {visibleCompensationClients.map(client=>{
-                const selected=compensationClientIds.includes(client.id)
-                return <button
-                  type="button"
-                  key={client.id}
-                  style={compensationClientStyle(client)}
-                  className={`compensation-client-chip ${selected ? 'selected' : ''}`}
-                  aria-pressed={selected}
-                  onClick={()=>setCompensationClientIds(selected
-                    ? compensationClientIds.filter(id=>id!==client.id)
-                    : [...compensationClientIds,client.id]
-                  )}
-                >
-                  <span className="compensation-client-dot"/>{client.name}
-                </button>
-              })}
-            </div>
-            {compensationClientChoices.length>3 && <button
-              type="button"
-              className="compensation-more-clients"
-              aria-expanded={showAllCompensationClients}
-              onClick={()=>setShowAllCompensationClients(value=>!value)}
-            >
-              {showAllCompensationClients ? 'Mostra meno' : `+${hiddenCompensationClients} altre`}
-              <ChevronDown size={14}/>
-            </button>}
-          </section>
+          <FinanceClientPicker clients={data.clients} value={compensationClientIds} onChange={setCompensationClientIds} multiple allowInternal/>
         </div>
-
-        <Field name="description" label="Descrizione (facoltativa)" defaultValue={v('description')} placeholder="Es. stipendio ottobre, shooting, montaggio…"/>
 
         <div className="field-grid two">
           <Field name="amount" label="Importo €" type="number" step="0.01" defaultValue={v('amount')} required/>
           <Field name="entryDate" label="Data" type="date" defaultValue={v('entryDate') || (compensationRecord?.paidAt ? studioDay(compensationRecord.paidAt) : studioDay())}/>
         </div>
 
-        <TextArea name="notes" label="Note (facoltative)" defaultValue={v('notes')}/>
+        <Field name="description" label="Descrizione (facoltativa)" defaultValue={v('description')} placeholder="Es. stipendio ottobre, shooting, montaggio…"/>
+        <TextArea name="notes" label="Note (facoltative)" defaultValue={v('notes')} rows={2}/>
       </div>}
 
       {kind === 'debt' && <>
@@ -474,7 +408,7 @@ export function RecordEditorModal({
       {error && <div className="alert error">{error}</div>}
       <div className="modal-actions split">
         {record ? <button type="button" className="danger-button" disabled={saving} onClick={() => void remove()}><Trash2 size={14}/> Elimina</button> : <span/>}
-        <div className="editor-save-group"><button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>{saving?'Salvataggio…':'Chiudi'}</button></div>
+        <div className="editor-save-group"><button type="button" className="secondary-button" disabled={saving} onClick={closeEditor}>{explicitSave?'Annulla':saving?'Salvataggio…':'Chiudi'}</button>{explicitSave && <button type="submit" className="primary-button" disabled={saving}>{saving?'Salvataggio…':'Salva'}</button>}</div>
       </div>
     </form>
   </Modal>
@@ -502,8 +436,8 @@ function Field(props: InputHTMLAttributes<HTMLInputElement> & {name:string;label
   const {label,...rest}=props
   return <label className="form-field"><span>{label}</span><input className="field" {...rest}/></label>
 }
-function TextArea({name,label,defaultValue}:{name:string;label:string;defaultValue?:string}) {
-  return <label className="form-field"><span>{label}</span><textarea className="field" rows={3} name={name} defaultValue={defaultValue}/></label>
+function TextArea({name,label,defaultValue,rows=3}:{name:string;label:string;defaultValue?:string;rows?:number}) {
+  return <label className="form-field"><span>{label}</span><textarea className="field" rows={rows} name={name} defaultValue={defaultValue}/></label>
 }
 function Select({name,label,defaultValue,options,onChange}:{name:string;label:string;defaultValue:string;options:string[][];onChange?:(value:string)=>void}) {
   return <label className="form-field"><span>{label}</span><select className="field" name={name} defaultValue={defaultValue} onChange={e=>onChange?.(e.currentTarget.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>

@@ -1,99 +1,100 @@
-import { CheckSquare2, ChevronDown, Pencil, Plus } from 'lucide-react'
-import { money } from '../lib/date'
-import { memberToneClass } from '../lib/memberTone'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, KeyRound } from 'lucide-react'
 import { StudioAccessSection } from '../components/StudioAccessSection'
-import { StatsPage } from './StatsPage'
-import { RecordEditorModal } from '../components/RecordEditorModal'
-import { useState } from 'react'
-import type { StudioData } from '../types/studio'
-import type { useStudio } from '../hooks/useStudio'
+import { ClientAccessSection } from '../components/ClientAccessSection'
+import { ClientLogo } from '../components/ClientLogo'
+import { Modal } from '../components/Modal'
+import { cloudEnabled, supabase } from '../lib/supabase'
+import { useCredentialAutosave } from '../lib/useCredentialAutosave'
+import type { Client, StudioData } from '../types/studio'
+import './PasswordPage.css'
 
-type Actions = ReturnType<typeof useStudio>['actions']
-
-export function TeamPage({ data, actions, onNew: _onNew }: { data: StudioData; actions: Actions; onNew: () => void }) {
-  const [editor, setEditor] = useState<{kind:'member'|'compensation'; record:any} | null>(null)
-  const [expandedMembers, setExpandedMembers] = useState<Set<string>>(() => new Set())
-
-  function toggleMember(memberId:string) {
-    setExpandedMembers(current => {
-      const next=new Set(current)
-      if(next.has(memberId)) next.delete(memberId)
-      else next.add(memberId)
-      return next
-    })
+export function TeamPage({data,createSignal}:{data:StudioData;createSignal:number}) {
+  const [counts,setCounts]=useState<Record<string,number>>({})
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState<string|null>(null)
+  const [selectedClient,setSelectedClient]=useState<Client|null>(null)
+  const [newOpen,setNewOpen]=useState(false)
+  const [refreshSignal,setRefreshSignal]=useState(0)
+  const lastCreateSignal=useRef(createSignal)
+  const requestId=useRef(0)
+  useEffect(()=>{
+    if(createSignal!==lastCreateSignal.current){
+      lastCreateSignal.current=createSignal
+      if(!selectedClient && cloudEnabled)setNewOpen(true)
+    }
+  },[createSignal,selectedClient])
+  async function loadCounts(){
+    const id=++requestId.current
+    if(!supabase){setLoading(false);return}
+    const {data:rows,error:loadError}=await supabase.rpc('list_access_credentials',{p_client_id:null,p_internal_only:false}).select('client_id')
+    if(id!==requestId.current)return
+    if(loadError){setError(loadError.message);setLoading(false);return}
+    const next:Record<string,number>={}
+    for(const row of (rows??[]) as {client_id:string|null}[]){
+      if(row.client_id)next[row.client_id]=(next[row.client_id]??0)+1
+    }
+    setCounts(next);setError(null);setLoading(false)
   }
-  const sortedCompensations = [...data.compensations].sort((a,b) => {
-    const aDate = a.entryDate ?? a.paidAt?.slice(0,10) ?? ''
-    const bDate = b.entryDate ?? b.paidAt?.slice(0,10) ?? ''
-    return bDate.localeCompare(aDate)
-  })
-  const compensationClientNames = (compensation: StudioData['compensations'][number]) => {
-    const ids=compensation.clientIds?.length
-      ? compensation.clientIds
-      : compensation.clientId
-        ? [compensation.clientId]
-        : []
-    if(!ids.length) return '4Bit Studio'
-    const names=ids.map(id=>data.clients.find(client=>client.id===id)?.name).filter(Boolean)
-    return names.length ? names.join(' + ') : '4Bit Studio'
-  }
-  const compensationByMember = data.members.map(member => ({
-    member,
-    total: data.compensations.filter(c => c.memberId === member.id || c.memberName === member.name).reduce((sum,c) => sum + c.amount, 0),
-    paid: data.compensations.filter(c => (c.memberId === member.id || c.memberName === member.name) && c.status.toLowerCase() === 'pagato').reduce((sum,c) => sum + c.amount, 0),
-  }))
-
-  const teamSection = (
-    <section className="section-block page-section team-summary-near-tasks">
-      <div className="section-heading responsive-heading"><div><p className="eyebrow">Persone, non hardcoded</p><h2>Team</h2></div><button className="primary-button" onClick={() => setEditor({kind:'member',record:null})}><Plus size={15}/> Aggiungi persona</button></div>
-      <div className="team-grid">
-        {data.members.map(member => {
-          const open = data.tasks.filter(t => t.assigneeId === member.id && t.status !== 'done')
-          const completed = data.tasks.filter(t => t.assigneeId === member.id && t.status === 'done')
-          const expanded=expandedMembers.has(member.id)
-          return <article className={`team-card team-card-collapsible ${memberToneClass(member.name)} ${member.active ? '' : 'inactive'} ${expanded ? 'is-expanded' : ''}`} key={member.id}>
-            <div className="team-card-summary">
-              <div className={`team-avatar ${memberToneClass(member.name)}`}>{member.name.slice(0,2).toUpperCase()}</div>
-              <div className="team-card-name"><h3>{member.name}</h3></div>
-              <button
-                type="button"
-                className="team-card-toggle"
-                onClick={() => toggleMember(member.id)}
-                aria-expanded={expanded}
-                aria-label={expanded ? `Chiudi scheda di ${member.name}` : `Apri scheda di ${member.name}`}
-              ><ChevronDown size={17}/></button>
-            </div>
-            <div className="team-numbers team-numbers-summary">
-              <div><strong>{open.length}</strong><span>Task aperte</span></div>
-              <div><strong>{completed.length}</strong><span>Task completate</span></div>
-            </div>
-            {expanded && <div className="team-card-details">
-              <div className="team-card-head team-card-detail-head"><div><p>{member.role}</p></div><span className={`member-state ${member.active ? 'active' : ''}`}>{member.active ? 'Attivo' : 'Non attivo'}</span></div>
-              <div className="member-task-preview">{open.slice(0,3).map(t => <div key={t.id}><CheckSquare2 size={13}/><span>{t.title}</span></div>)}{open.length === 0 && <small>Nessuna task aperta</small>}</div>
-              <button className="secondary-button full" onClick={() => setEditor({kind:'member',record:member})}><Pencil size={15}/> Modifica persona</button>
-            </div>}
-          </article>
-        })}
-      </div>
+  useEffect(()=>{
+    void loadCounts()
+    const refresh=()=>void loadCounts()
+    window.addEventListener('4bit:access-refresh',refresh)
+    return ()=>{requestId.current++;window.removeEventListener('4bit:access-refresh',refresh)}
+  },[])
+  const clients=[...data.clients].filter(client=>(counts[client.id]??0)>0).sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0))
+  function refreshAll(){void loadCounts();setRefreshSignal(value=>value+1)}
+  return <div className="team-page-stack password-page-stack">
+    <StudioAccessSection hideCreate refreshSignal={refreshSignal}/>
+    <section className="section-block password-client-section">
+      <div className="section-heading responsive-heading"><h2>Password clienti</h2><span className="counter-pill">{clients.length}</span></div>
+      {error && <div className="alert error">{error} <button type="button" className="secondary-button compact" onClick={()=>void loadCounts()}>Riprova</button></div>}
+      {loading ? <div className="empty-inline">Caricamento accessi…</div> : <div className="password-client-grid">
+        {clients.map(client=><button type="button" key={client.id} className="client-status-card password-client-card" onClick={()=>setSelectedClient(client)}>
+          <div className="client-card-top"><KeyRound size={14}/><span>{counts[client.id]} {counts[client.id]===1?'accesso':'accessi'}</span><ArrowRight size={15}/></div>
+          <div className="home-client-title"><ClientLogo name={client.name} logoUrl={client.logoUrl}/><h3>{client.name}</h3></div>
+        </button>)}
+        {!clients.length && !error && <div className="empty-inline">Nessun accesso cliente registrato.</div>}
+      </div>}
     </section>
-  )
-
-  return <div className="team-page-stack">
-    <section className="section-block compact-block">
-      <div className="section-heading"><div><p className="eyebrow">Dall'Excel</p><h2>Stipendi team</h2></div><div className="inline-actions"><strong className="stats-total">{money(data.compensations.reduce((s,c) => s+c.amount,0))}</strong><button className="secondary-button" onClick={() => setEditor({kind:'compensation',record:null})}><Plus size={14}/> Aggiungi</button></div></div>
-      <div className="compensation-grid">
-        {compensationByMember.map(({member,total,paid}) => <div className={`compensation-card ${memberToneClass(member.name)}`} key={member.id}>
-          <div className={`team-avatar small ${memberToneClass(member.name)}`}>{member.name.slice(0,2).toUpperCase()}</div>
-          <div><strong>{member.name}</strong><span>Totale {money(total)}</span><small>Pagato {money(paid)}</small></div>
-        </div>)}
-      </div>
-      <div className="compensation-history">
-        {sortedCompensations.map(c => <button type="button" className="compensation-history-row" key={c.id} onClick={() => setEditor({kind:'compensation',record:c})}><div><strong>{c.memberName}</strong><small>{compensationClientNames(c)} · Stipendio{c.description && !['Stipendio','Stipendio ricorrente','Compenso'].includes(c.description) ? ' · ' + c.description : ''}</small></div><b>{money(c.amount)}</b>{!['pagato','paid','saldato','restituito'].includes(c.status.trim().toLowerCase()) && <span>{c.status}</span>}</button>)}
-      </div>
-    </section>
-
-    <StudioAccessSection/>
-    <StatsPage data={data} mode="team" overviewAside={teamSection}/>
-    {editor && <RecordEditorModal kind={editor.kind} record={editor.record} data={data} actions={actions} onClose={() => setEditor(null)}/>}
+    {selectedClient && <ClientAccessSection key={selectedClient.id} clientId={selectedClient.id} modalTitle={selectedClient.name} onClose={()=>setSelectedClient(null)} onChanged={()=>void loadCounts()}/>}
+    {newOpen && <NewPasswordModal clients={data.clients} onClose={()=>setNewOpen(false)} onSaved={refreshAll}/>}
   </div>
+}
+
+function NewPasswordModal({clients,onClose,onSaved}:{clients:Client[];onClose:()=>void;onSaved:()=>void}) {
+  const [error,setError]=useState<string|null>(null)
+  const [target,setTarget]=useState('')
+  const [targetLocked,setTargetLocked]=useState(false)
+  const ordered=[...clients].sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0))
+  const {formRef,saving,schedule,save}=useCredentialAutosave(true,null,async(id,fd)=>{
+    if(!supabase)throw new Error('Connessione non disponibile.')
+    const selected=String(fd.get('target')??'')
+    if(!selected)throw new Error('Seleziona il cliente o 4Bit Studio.')
+    const internal=selected==='__internal'
+    const {data,error}=await supabase.rpc('upsert_access_credential',{
+      p_id:id,p_client_id:internal?null:selected,p_category:internal?'Interno':'',
+      p_service:String(fd.get('service')??''),p_scope_label:internal?'4Bit Studio':'',
+      p_username:String(fd.get('username')??''),p_password:String(fd.get('password')??''),p_notes:String(fd.get('notes')??''),
+    })
+    if(error)throw new Error(error.message)
+    if(typeof data!=='string'||!data)throw new Error('Salvataggio non confermato dal server.')
+    return data
+  },onClose,setError,async()=>{setTargetLocked(true);onSaved()})
+  function close(){void save(true)}
+  const lock=saving||targetLocked
+  return <Modal title="Nuova password" onClose={close}>
+    <form className="modal-form new-password-form" ref={formRef} onChange={schedule} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))void save()}} onSubmit={event=>{event.preventDefault();close()}}>
+      <label className="form-field"><span>Destinazione</span><select className="field" name={lock?undefined:'target'} required={!lock} value={target} disabled={lock} onChange={event=>setTarget(event.currentTarget.value)}>
+        <option value="" disabled>Seleziona…</option><option value="__internal">4Bit Studio / Interno</option>
+        {ordered.map(client=><option key={client.id} value={client.id}>{client.name}</option>)}
+      </select>{lock && <input type="hidden" name="target" value={target}/>}</label>
+      <label className="form-field"><span>Servizio</span><input className="field" name="service" placeholder="Gmail, Instagram, Aruba…" required/></label>
+      <label className="form-field"><span>Account / username</span><input className="field" name="username" autoComplete="off"/></label>
+      <label className="form-field"><span>Password</span><input className="field" type="password" name="password" autoComplete="new-password"/></label>
+      <label className="form-field"><span>Note (facoltative)</span><input className="field" name="notes"/></label>
+      {error && <div className="alert error">{error}</div>}
+      <div className="modal-actions"><button type="button" className="secondary-button" onClick={close}>{saving?'Salvataggio…':'Chiudi'}</button></div>
+    </form>
+  </Modal>
 }

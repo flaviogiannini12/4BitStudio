@@ -13,7 +13,7 @@ interface AccessRow {
   notes: string
 }
 
-export function StudioAccessSection() {
+export function StudioAccessSection({hideCreate=false,refreshSignal=0}:{hideCreate?:boolean;refreshSignal?:number}={}) {
   const [rows, setRows] = useState<AccessRow[]>([])
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<AccessRow | null>(null)
@@ -32,7 +32,7 @@ export function StudioAccessSection() {
     const refresh = () => { void load() }
     window.addEventListener('4bit:access-refresh', refresh)
     return () => window.removeEventListener('4bit:access-refresh', refresh)
-  }, [])
+  }, [refreshSignal])
 
   const {formRef,saving,schedule,save}=useCredentialAutosave(formOpen,editing?.id??null,async(id,fd)=>{
     if(!supabase) throw new Error('Connessione non disponibile.')
@@ -62,7 +62,7 @@ export function StudioAccessSection() {
   return <section className="section-block compact-block studio-access-block">
     <div className="section-heading">
       <div><p className="eyebrow">Riservato</p><h2>Accessi 4Bit Studio</h2></div>
-      {cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={() => { setEditing(null); setFormOpen(true) }}><Plus size={14}/> Nuovo accesso</button>}
+      {!hideCreate && cloudEnabled && <button className="secondary-button" disabled={formOpen || saving} onClick={() => { setEditing(null); setFormOpen(true) }}><Plus size={14}/> Nuovo accesso</button>}
     </div>
 
     {!cloudEnabled && <div className="access-cloud-note">Le password non vengono salvate nel localStorage. Collega Supabase per usare il Vault sicuro.</div>}
@@ -89,6 +89,7 @@ export function StudioAccessSection() {
         <div className="access-value"><span>Password</span><b>{row.password ? (visible[row.id] ? row.password : '••••••••••') : 'Da inserire'}</b>{row.password && <><button onClick={() => setVisible(v => ({...v,[row.id]:!v[row.id]}))}>{visible[row.id] ? <EyeOff size={12}/> : <Eye size={12}/>}</button><button onClick={() => void navigator.clipboard.writeText(row.password)}><Copy size={12}/></button></>}</div>
         <div className="access-row-actions"><button className="icon-button tiny" disabled={formOpen || saving} onClick={() => {setEditing(row);setFormOpen(true)}}><Pencil size={13}/></button><button className="icon-button tiny" disabled={formOpen || saving} onClick={() => void remove(row.id)}><Trash2 size={13}/></button></div>
       </article>)}
+      {cloudEnabled && !rows.length && <div className="empty-inline">Nessun accesso interno registrato.</div>}
     </div>
   </section>
 }

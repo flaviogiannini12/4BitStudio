@@ -1,0 +1,17 @@
+.todo-desktop-side{position:sticky;top:88px;min-width:0;display:grid;gap:12px;max-height:calc(100dvh - 112px);overflow:auto;border-radius:28px;scrollbar-width:none}
+.todo-desktop-side::-webkit-scrollbar{display:none}
+.todo-desktop-side .todo-backlog{position:static;max-height:none;min-width:0;overflow:visible}
+.task-brief-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.62);font-size:13px;font-weight:750;color:#191919;text-align:left;width:100%;transition:background .15s}
+.task-brief-trigger:hover{background:#fff}
+.task-brief-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.task-brief-metrics>div{background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.045);border-radius:14px;display:grid;gap:5px;padding:13px}
+.task-brief-metrics>div span{font-size:11px;color:#777}.task-brief-metrics strong{font-size:23px}
+.task-brief-members{margin-top:12px;display:grid;gap:6px}
+.task-brief-member{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 11px;background:rgba(255,255,255,.6);border-radius:12px;font-size:12px}
+.task-brief-member>span:last-child{font-weight:650;color:#666;white-space:nowrap}
+@media(min-width:761px) and (max-width:980px){.todo-desktop-side{position:static;max-height:none}}
+@media(max-width:760px){.todo-desktop-side{display:none!important}.task-brief-trigger{display:none!important}}
+
+@media(max-width:760px){.task-brief-desktop-modal{display:none!important}}
+
+.task-brief-member{width:100%;text-align:left;color:inherit}.task-brief-member:hover{background:#fff}

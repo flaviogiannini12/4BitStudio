@@ -232,6 +232,8 @@ export interface PaymentInput {
   dueDate: string
   invoiced?: boolean
   notes?: string
+  status?: Payment['status']
+  paidAt?: string | null
 }
 
 export interface RecurrenceInput {

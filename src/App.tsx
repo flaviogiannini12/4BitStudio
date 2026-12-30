@@ -21,7 +21,7 @@ type CreateKind = 'client' | 'task' | 'payment' | 'recurrence' | 'member'
 function readPage(): AppPage {
   const value = window.location.hash.replace('#','')
   if (value === 'home') return 'clients'
-  if (value === 'stats') return 'team'
+  if (value === 'stats' || value === 'password') return 'team'
   return pages.includes(value as AppPage) ? value as AppPage : 'clients'
 }
 
@@ -33,6 +33,7 @@ export default function App() {
   const [createKind, setCreateKind] = useState<CreateKind | null>(null)
   const [taskCreateSignal,setTaskCreateSignal] = useState(0)
   const [editorialCreateSignal,setEditorialCreateSignal] = useState(0)
+  const [passwordCreateSignal,setPasswordCreateSignal] = useState(0)
   const [selectedClient, setSelectedClient] = useState<string | null>(null)
   const [confettiBurst, setConfettiBurst] = useState(0)
   const [bootReady, setBootReady] = useState(false)
@@ -51,7 +52,7 @@ export default function App() {
   function navigate(next: AppPage) {
     setPage(next)
     if (next !== 'clients') setSelectedClient(null)
-    history.replaceState(null, '', `#${next}`)
+    history.replaceState(null, '', `#${next === 'team' ? 'password' : next}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -69,6 +70,7 @@ export default function App() {
   function createFromFloating() {
     if(page==='tasks') return setTaskCreateSignal(value=>value+1)
     if(page==='editorial') return setEditorialCreateSignal(value=>value+1)
+    if(page==='team') return setPasswordCreateSignal(value=>value+1)
     setCreateKind('task')
   }
 
@@ -84,10 +86,10 @@ export default function App() {
         {page === 'tasks' && <TasksPage data={studio.data} actions={studio.actions} createSignal={taskCreateSignal} onCelebrate={celebrateCompletion}/>} 
         {page === 'editorial' && (editorial.loading ? <PremiumLoader/> : <EditorialPage data={editorial.data} members={studio.data.members} clients={studio.data.clients} actions={editorial.actions} createSignal={editorialCreateSignal} onCelebrate={celebrateCompletion}/>)} 
         {page === 'payments' && <PaymentsPage data={studio.data} actions={studio.actions}/>} 
-        {page === 'team' && <TeamPage data={studio.data} actions={studio.actions} onNew={() => setCreateKind('member')}/>} 
+        {page === 'team' && <TeamPage data={studio.data} createSignal={passwordCreateSignal}/>} 
       </>}
     </main>
-    <button className={`global-floating-create ${page==='editorial'?'editorial-global-create':''}`} type="button" title="Nuova attività" aria-label="Nuova attività" onClick={createFromFloating}><Plus size={23}/></button>
+    <button className={`global-floating-create ${page==='editorial'?'editorial-global-create':''}`} type="button" title={page==='team'?'Nuova password':'Nuova attività'} aria-label={page==='team'?'Nuova password':'Nuova attività'} onClick={createFromFloating}><Plus size={23}/></button>
     {createKind && <QuickCreateModal data={studio.data} actions={studio.actions} initialKind={createKind} onClose={() => setCreateKind(null)}/>} 
   </>
 }

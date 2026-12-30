@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarSearch, Check, ChevronDown, Filter, GripVertical, Inbox, MoreHorizontal, MoveRight, Plus, RotateCcw, UserRound, X } from 'lucide-react'
 import { ClientLogo } from '../components/ClientLogo'
+import { Modal } from '../components/Modal'
+import { RecordEditorModal } from '../components/RecordEditorModal'
+import { memberToneClass } from '../lib/memberTone'
+import './TaskBrief.css'
 import { TaskEditorModal } from '../components/TaskEditorModal'
 import './TaskFilters.css'
 import { todayISO } from '../lib/date'
 import { clientChipStyle } from '../lib/clientTone'
-import type { StudioData, Task } from '../types/studio'
+import type { StudioData, Task, TeamMember } from '../types/studio'
 import type { useStudio } from '../hooks/useStudio'
 
 type Actions = ReturnType<typeof useStudio>['actions']
@@ -86,6 +90,8 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
   const [overdueOpen, setOverdueOpen] = useState(false)
   const [backlogOpen, setBacklogOpen] = useState(false)
   const [filtersOpen,setFiltersOpen] = useState(false)
+  const [briefOpen,setBriefOpen] = useState(false)
+  const [memberEditor,setMemberEditor] = useState<TeamMember|null>(null)
   const filterPanelRef=useRef<HTMLDivElement>(null)
   const editorRestoreAttempted=useRef(false)
 
@@ -525,7 +531,8 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
           </div>
         </main>
 
-        <aside
+        <aside className="todo-desktop-side">
+        <section
           className="todo-backlog todo-backlog-desktop"
           onDragOver={event => {
             if (event.dataTransfer.types.includes('text/4bit-task')) event.preventDefault()
@@ -541,6 +548,8 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
           </div>
           <div className="todo-backlog-list">{backlog.map(task => taskCard(task,null))}</div>
           <button className="todo-backlog-add icon-only-add" title="Nuova attività senza data" aria-label="Nuova attività senza data" onClick={() => openCreate(null)}><Plus size={15}/></button>
+        </section>
+        <button type="button" className="task-brief-trigger" onClick={()=>setBriefOpen(true)}><span>Task, in breve</span><ChevronDown size={16}/></button>
         </aside>
       </div> : <section className="todo-completed-panel">
         <div className="todo-completed-head">
@@ -554,6 +563,8 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
       </section>}
     </section>
 
+    {briefOpen && <div className="task-brief-desktop-modal"><Modal title="Task, in breve" onClose={()=>setBriefOpen(false)}><TaskBrief data={data} today={todayKey} onMember={member=>{setBriefOpen(false);setMemberEditor(member)}}/></Modal></div>}
+    {memberEditor && <RecordEditorModal kind="member" record={memberEditor} data={data} actions={actions} onClose={()=>setMemberEditor(null)}/>}
     <TaskEditorModal
       open={editorOpen}
       task={editingTask}
@@ -563,4 +574,28 @@ export function TasksPage({ data, actions, createSignal, onCelebrate }: { data: 
       onClose={closeEditor}
     />
   </>
+}
+
+function TaskBrief({data,today,onMember}:{data:StudioData;today:string;onMember:(member:TeamMember)=>void}) {
+  const open=data.tasks.filter(task=>task.status!=='done')
+  const done=data.tasks.filter(task=>task.status==='done')
+  const overdue=open.filter(task=>task.dueDate && task.dueDate<today)
+  const nextWeek=new Date(today+'T12:00:00')
+  nextWeek.setDate(nextWeek.getDate()+7)
+  const soon=open.filter(task=>task.dueDate && task.dueDate>=today && task.dueDate<=dateKey(nextWeek))
+  return <div className="task-brief">
+    <div className="task-brief-metrics">
+      <div><span>Aperte</span><strong>{open.length}</strong></div>
+      <div><span>Scadute</span><strong>{overdue.length}</strong></div>
+      <div><span>Entro 7 giorni</span><strong>{soon.length}</strong></div>
+      <div><span>Completate</span><strong>{data.tasks.length ? Math.round(done.length/data.tasks.length*100) : 0}%</strong></div>
+    </div>
+    <div className="task-brief-members">
+      {data.members.filter(member=>member.active).map(member=><button type="button" className={`task-brief-member ${memberToneClass(member.name)}`} key={member.id} title={`Modifica ${member.name}`} onClick={()=>onMember(member)}>
+        <span className="compensation-team-avatar">{member.name.slice(0,1).toUpperCase()}</span>
+        <strong>{member.name}</strong>
+        <span>{open.filter(task=>task.assigneeId===member.id).length} aperte</span>
+      </button>)}
+    </div>
+  </div>
 }

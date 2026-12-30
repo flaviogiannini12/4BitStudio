@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  ArrowRight,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
@@ -20,7 +19,7 @@ import { RecordEditorModal } from '../components/RecordEditorModal'
 import { memberToneClass } from '../lib/memberTone'
 import { SalaryTrend } from '../components/SalaryTrend'
 import { StatsPage } from './StatsPage'
-import { expectedReceiptDay, invoiceContribution, invoiceGross, invoiceNet, paymentTaxDate, studioDay } from '../lib/finance'
+import { expectedReceiptDay, invoiceContribution, invoiceGross, invoiceNet, paymentTaxDate } from '../lib/finance'
 
 type Actions = ReturnType<typeof useStudio>['actions']
 type Tab = 'income' | 'compensations' | 'recurrences' | 'movements' | 'statistics'
@@ -48,7 +47,6 @@ export function PaymentsPage({
   const [debtArchiveOpen,setDebtArchiveOpen] = useState(false)
 
   const today = todayISO()
-  const currentMonth = studioDay().slice(0,7)
   const clients = data.clients ?? []
   const payments = data.payments ?? []
   const recurrences = data.recurrences ?? []
@@ -69,13 +67,6 @@ export function PaymentsPage({
 
   const pendingPayments = payments.filter(p => p.status === 'pending')
   const paidPayments = payments.filter(p => p.status === 'paid')
-  const overduePayments = pendingPayments.filter(p => p.dueDate < today)
-  const pendingTotal = pendingPayments.reduce((sum,p) => sum+invoiceGross(p.amount,p.invoiced),0)
-  const pendingNet = pendingPayments.reduce((sum,p) => sum+invoiceNet(p.amount,p.invoiced,paymentTaxDate(p)),0)
-  const overdueTotal = overduePayments.reduce((sum,p) => sum+invoiceGross(p.amount,p.invoiced),0)
-  const paidThisMonthRows = paidPayments.filter(p => paymentTaxDate(p).startsWith(currentMonth))
-  const paidThisMonth = paidThisMonthRows.reduce((sum,p) => sum+invoiceGross(p.amount,p.invoiced),0)
-  const paidThisMonthNet = paidThisMonthRows.reduce((sum,p) => sum+invoiceNet(p.amount,p.invoiced,paymentTaxDate(p)),0)
   const openDebts = debts.filter(d => d.status === 'open')
   const openDebtsTotal = openDebts.reduce((sum,d) => sum+d.amount,0)
 
@@ -150,11 +141,6 @@ export function PaymentsPage({
       <div className="section-heading responsive-heading">
         <div className="economy-heading-copy"><span className="economy-heading-icon positive"><CircleDollarSign size={17}/></span><div><p className="eyebrow">Entrate</p><h2>Incassi</h2></div></div>
         <button className="primary-button" onClick={() => setEditor({kind:'payment',record:null})}><Plus size={15}/> Nuovo incasso</button>
-      </div>
-      <div className="economy-mini-summary">
-        <div><span>Da incassare · lordo</span><strong>{money(pendingTotal)}</strong><small>Netto previsto {money(pendingNet)}</small></div>
-        <div className={overdueTotal ? 'danger' : ''}><span>Scaduto · lordo</span><strong>{money(overdueTotal)}</strong></div>
-        <div><span>Incassato mese · lordo</span><strong>{money(paidThisMonth)}</strong><small>Netto {money(paidThisMonthNet)}</small></div>
       </div>
       <div className="list-toolbar"><p><strong>{pendingPayments.length}</strong> {pendingPayments.length===1?'incasso aperto':'incassi aperti'}</p></div>
       <div className="payment-list full-list">
@@ -344,35 +330,6 @@ export function PaymentsPage({
     </div>}
 
     {tab === 'statistics' && <StatsPage data={data} mode="financial"/>}
-
-    {(tab === 'income' || tab === 'recurrences') && <div className="economy-moved-home">
-      <section className="section-block payments-focus home-payments-focus">
-        <div className="section-heading home-payments-heading">
-          <h2>Pagamenti imminenti</h2>
-          <button className="text-link" onClick={()=>setTab('income')}>Vedi tutti <ArrowRight size={14}/></button>
-        </div>
-        <div className="payment-list home-payment-list">
-          {[...pendingPayments].sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,5).map(p=><article className={`payment-row home-payment-row tone-${countdownTone(p.dueDate)}`} key={p.id}>
-            <div className="countdown-box home-payment-countdown"><small>scadenza</small><strong>{countdownLabel(p.dueDate)}</strong></div>
-            <div className="payment-amount home-payment-amount">{money(p.amount)}</div>
-            <div className="payment-main home-payment-main"><h3>{client(p.clientId)}</h3><p>{p.label}</p></div>
-            <div className="row-actions home-payment-actions"><button className="primary-button compact" onClick={()=>void actions.markPaymentPaid(p.id)}>Segna incassato</button></div>
-          </article>)}
-          {!pendingPayments.length && <div className="empty-inline">Nessun pagamento in sospeso.</div>}
-        </div>
-      </section>
-
-      <section className="section-block compact-block recurrences-preview">
-        <div className="section-heading"><h2>Ricorrenze attive</h2><button className="text-link" onClick={()=>setTab('recurrences')}>Vedi tutte <ArrowRight size={14}/></button></div>
-        <div className="recurrence-strip">
-          {recurrences.filter(r=>r.active).map(r=><div key={r.id}>
-            <strong>{client(r.clientId)}</strong><span>{r.label}</span><b>{money(r.amount)}</b>
-            <small>{r.intervalMonths===1?'mensile':r.intervalMonths===3?'trimestrale':`ogni ${r.intervalMonths} mesi`} · {countdownLabel(r.nextDueDate)}</small>
-          </div>)}
-          {!recurrences.some(r=>r.active) && <div className="empty-inline">Nessuna ricorrenza attiva.</div>}
-        </div>
-      </section>
-    </div>}
 
     {editor && <RecordEditorModal kind={editor.kind} record={editor.record} data={data} actions={actions} onClose={() => setEditor(null)}/>}
     </div>
